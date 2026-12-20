@@ -24,23 +24,7 @@ test('code sync excludes local data, library files, credentials and generated fi
   assert.throws(()=>checkText('ghp_'+'x'.repeat(36)))
   assert.throws(()=>checkText('a'+String.fromCharCode(0)+'b'))
 })
-test('the web API accepts pre-parsed requests, keeps browser profiles separate and serves only the six room photos',async()=>{
-  const handler=require('./api/session')
-  let cookie=''
-  async function call(body){
-    let result
-    await handler({body,method:'POST',headers:{cookie,'content-type':'application/json'}},{
-      setHeader(name,value){if(name==='Set-Cookie')cookie=value.split(';')[0]},
-      writeHead(){return this},end(raw){result=JSON.parse(raw)}
-    })
-    return result
-  }
-  assert.equal((await call({action:'hello'})).hosted,true)
-  assert.ok((await call({action:'register'})).error)
-  const profile=await call({action:'device',name:'BrowserPlayer',look:[2,1,3],coins:30,earned:30,owned:0})
-  assert.equal(profile.me.registered,true)
-  assert.equal((await call({action:'select',game:2,level:0})).game,2)
-  assert.equal((await call({action:'logout'})).me.registered,false)
+test('only the six room photos are served',async()=>{
   for(const name of ['game','library','study','lounge','cafe','bedroom']){
     const image=await fetch(base+'/scenes/'+name+'.jpg')
     assert.equal(image.headers.get('content-type'),'image/jpeg')
@@ -161,4 +145,125 @@ test('the library uses the local catalog or the bundled sample lessons',async()=
       assert.ok(fs.statSync(path.join(__dirname,name)).size>1000)
     }
   }
+})
+
+const {play}=require('./cloud')
+// Simulate independent server instances with JSON round trips, clock jumps and
+// optimistic conflicts. Never open production or the user's local database.
+function testStore(){
+  let version=0,world={},views={}
+  const accounts=new Map(),history=[]
+  const clone=v=>JSON.parse(JSON.stringify(v))
+  return {
+    async load(name){return clone({version,world,account:accounts.get(name)})},
+    async poll(key){return views[key]&&clone(views[key])},
+    async commit(next){
+      if(version!==next.version)return false
+      version++
+      world=clone(next.world)
+      views=clone(next.views)
+      for(const c of next.changes)accounts.set(c.id,{...accounts.get(c.id),...clone(c)})
+      history.push(...clone(next.builds))
+      return true
+    },
+    async library(uid){return history.filter(row=>row.owner===uid).map(row=>row.build).reverse()},
+    async ranks(){return [...accounts.values()].map(({name,earned,avatar})=>({name,earned,look:avatar}))},
+    expire(){for(const p of world.players)p.last=0;views={}}
+  }
+}
+async function webClient(store){
+  let token
+  async function send(action,fields={}){
+    const {result,cookie}=await play(store,{action,...fields},token,'127.0.0.1')
+    if(cookie)token=cookie
+    if(result.me)send.state=result
+    return result
+  }
+  await send('hello')
+  return send
+}
+test('cloud saves survive logout and idle expiry with the correct solo question and no forged coins',async()=>{
+  const store=testStore()
+  const a=await webClient(store),b=await webClient(store)
+  const account={name:'Traveller',password:'test-in-memory-only'}
+  await assert.rejects(a('device',{...account,coins:1000,look:[2,2,4]}))
+  await a('register',account)
+  await a('look',{look:[2,3,1]})
+  await a('select',{game:4,level:2})
+  await build([a])
+  const saved=a.state.me.coins
+  const {run}=await a('start')
+  for(let answer=0;answer<3&&a.state.run.step===0;answer++)await a('answer',{run:run.id,answer,step:0,color:4})
+  const task=a.state.run.task
+  await a('logout')
+  store.expire()
+  await b('hello')
+  await assert.rejects(b('login',{...account,password:'bad-password'}),/Check your/)
+  await assert.rejects(b('register',{...account,name:'TRAVELLER'}),/taken/)
+  const resumed=await b('login',{...account,name:'traveller'})
+  assert.deepEqual(resumed.me.look,[2,3,1])
+  assert.equal(resumed.me.coins,saved)
+  assert.equal(resumed.run.step,1)
+  assert.equal(resumed.game,4)
+  assert.equal(resumed.level,2)
+  assert.deepEqual(resumed.run.task,task)
+  assert.deepEqual(resumed.run.colors,[4])
+  assert.equal(resumed.run.completedBy[0],resumed.me.id)
+  assert.equal((await b('library')).builds.length,1)
+  assert.equal((await a('hello')).me.registered,false)
+  const {world}=await store.load()
+  assert.doesNotMatch(JSON.stringify(world),/password|verifier|salt|test-in-memory-only/)
+  await b('end')
+  await build([b])
+  await b('buy',{item:4})
+  await b('look',{look:[2,1,4]})
+  const balance=b.state.me.coins
+  store.expire()
+  await a('hello')
+  const again=await a('login',account)
+  assert.equal(again.me.coins,balance)
+  assert.equal(again.me.owned,16)
+  assert.deepEqual(again.me.look,[2,1,4])
+  assert.equal(again.run,null)
+  assert.equal((await a('library')).builds.length,2)
+})
+test('cloud room handles five concurrent clients, a device handoff and racing answers exactly once',async()=>{
+  const store=testStore()
+  const host=await webClient(store),account={name:'TeamCaptain',password:'test-in-memory-only'}
+  await host('register',account)
+  const team=await Promise.all(Array.from({length:4},()=>webClient(store)))
+  const id=host.state.code
+  await host('invite',{id:team[0].state.me.id})
+  assert.equal((await team[0]('hello')).invites.length,1)
+  await team[0]('respond',{id,invite:true,accept:true})
+  await Promise.all(team.slice(1).map(p=>p('request',{id})))
+  assert.equal((await host('hello')).requests.length,3)
+  for(const p of team.slice(1))await host('respond',{id:p.state.me.id,accept:true})
+  const newDevice=await webClient(store)
+  await assert.rejects(newDevice('request',{id}),/full/)
+  await Promise.all(team.map((p,i)=>p('chat',{text:'Ready '+i})))
+  const {run}=await host('start')
+  const moved=await newDevice('login',account)
+  assert.equal(moved.code,id)
+  assert.equal(moved.members.length,5)
+  assert.equal(moved.chat.length,4)
+  assert.equal(moved.run.id,run.id)
+  await assert.rejects(host('end'),/Session ended/)
+  team.unshift(newDevice)
+  for(let step=0;step<3;step++){
+    const {world}=await store.load()
+    const answer=world.rooms.find(r=>r.id===id).run.tasks[step].answer
+    const results=await Promise.allSettled(team.map(p=>p('answer',{run:run.id,answer,step,color:step})))
+    assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+  }
+  for(const p of team){
+    const {me,run}=await p('hello')
+    assert.equal(me.coins,run.reward)
+    assert.equal((await p('library')).builds.length,1)
+  }
+  const hostBalance=newDevice.state.me.coins
+  await newDevice('end')
+  await newDevice('logout')
+  assert.equal((await host('hello')).me.registered,false)
+  assert.equal((await host('login',account)).me.coins,hostBalance)
 })

@@ -40,29 +40,64 @@ function beep(hz=540){
     osc.start();osc.stop(t+.23)
   }catch{}
 }
-let revision=0
-async function api(action,fields={}){
-  if(state?.hosted){
-    if(action==='register'||action==='login')return device.authenticate(action,fields)
-    if(action==='library'&&state.me.registered&&device.builds())return {builds:device.builds()}
-    if(action==='ranks')return {leaders:device.leaders()}
+// Apply responses in request order so polling cannot replace a newer save or
+// rotate a cookie while a sign-in is in flight.
+let queue=Promise.resolve(),lastActivity=Date.now(),nextPoll
+function api(action,fields={}){
+  if(action!=='hello')lastActivity=Date.now()
+  const request=queue.then(async()=>{
+    const res=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,...fields}),signal:AbortSignal.timeout(25000)})
+    const result=await res.json()
+    if(!res.ok)throw Error(result.error||'Could not reach StudyVerse.')
+    if(result.me&&JSON.stringify(result)!==JSON.stringify(state)){
+      const expired=state?.me.registered&&!result.me.registered&&action==='hello'
+      if(expired&&dialog.open)closeDialog()
+      update(result)
+      if(expired)notify('Session ended or moved to another device. Log in to resume.')
+    }
+    return result
+  })
+  queue=request.catch(()=>{})
+  return request
+}
+function watchRoom(){
+  let pending=false,misses=0
+  const activeTeam=()=>state.members.length>1||modal==='invite'||state.waiting.length||state.requests.length
+  function schedule(ms){
+    clearTimeout(nextPoll)
+    nextPoll=setTimeout(poll,ms)
   }
-  const current=++revision
-  const res=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})})
-  const result=await res.json()
-  if(!res.ok)throw Error(result.error)
-  if(action==='hello'&&current!==revision)return result
-  if(action==='logout'&&state.hosted)device.signOut()
-  if(result.hosted&&action==='hello'&&state?.me.id===result.me.id&&JSON.stringify(state)===JSON.stringify(result))return result
-  if(result.me)update(result)
-  return result
+  async function poll(){
+    if(pending)return
+    pending=true
+    try{
+      if(!document.hidden&&Date.now()-lastActivity<(activeTeam()?600000:180000)){
+        await api('hello')
+        if(misses)notify('Reconnected to StudyVerse.')
+        misses=0
+      }
+    }catch{
+      if(!misses++)notify('Reconnecting to the room…')
+    }finally{
+      pending=false
+      schedule(misses?Math.min(30000,2000*2**misses):activeTeam()?2000:18000)
+    }
+  }
+  function wake(){
+    const idle=Date.now()-lastActivity>170000
+    lastActivity=Date.now()
+    if(idle)schedule(0)
+  }
+  for(const event of ['pointerdown','keydown'])document.addEventListener(event,wake)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();schedule(0)}})
+  window.addEventListener('online',()=>{wake();schedule(0)})
+  window.addEventListener('team-open',()=>schedule(0))
+  schedule(activeTeam()?2000:12000)
 }
 function update(next){
   const old=state
   state=next
-  if(next.hosted&&next.me.registered){
-    try{device.record(next)}catch{notify('This browser could not save your progress.')}
-  }
   const changedRoom=old&&old.code!==next.code
   if(changedRoom){
     team=state.members.length>1
@@ -194,7 +229,7 @@ function spaces(){
 }
 function auth(mode){
   const login=mode==='login'
-  openDialog('auth',login?'Welcome back':state.hosted?'Create a browser profile':'Create your account',`<p>${state.hosted?'This demo keeps profiles and progress in this browser only. Use a unique demo password.':login?'Log in to continue learning.':'Unlock all five games, save your builds and earn outfits.'}</p><form id="auth" data-mode="${mode}">
+  openDialog('auth',login?'Welcome back':'Create your account',`<p>${state.hosted?(login?'Continue on this device with your saved avatar, coins and builds. This moves your active session here.':'Save your avatar, coins and game progress across devices. Choose a nickname and a unique password.'):login?'Log in to continue learning.':'Unlock all five games, save your builds and earn outfits.'}</p><form id="auth" data-mode="${mode}">
     <label>Username<input name="name" autocomplete="username" placeholder="Choose a nickname" pattern="[a-zA-Z0-9_]{3,18}" required maxlength="18"></label>
     <label>Password<input type="password" name="password" autocomplete="${login?'current':'new'}-password" minlength="8" required maxlength="100" placeholder="At least 8 characters"></label>
     <div class="error" role="alert"></div><button class="primary big">${login?'Log in':'Sign up'}</button></form>`+btn(login?'register':'login',login?'New here? Sign up':'Already registered? Log in','link block'))
@@ -203,7 +238,7 @@ function invite(){
   const {code,me,members,requests,invites,waiting,run}=state
   const response=(p,type)=>`<div class="friend">${type==='in'?p.host+' invited you':p.name+' wants to join'}${btn('yes:'+type+':'+(p.code||p.id),'Accept','primary small')}${btn('no:'+type+':'+(p.code||p.id),icon('close'),'plain','Decline')}</div>`
   const codeForm=(act,txt,submit)=>`<form class="join" data-act="${act}"><input name="id" required minlength="6" maxlength="6" placeholder="${txt}" aria-label="${txt}"><button class="soft">${submit}</button></form>`
-  openDialog('invite','Team room',`${state.hosted?'<p>Demo rooms are temporary. A server restart or deployment may reset your room.</p>':''}<div class="codes">${[['Room code',code],['Your player ID',me.id]].map(([name,id])=>btn('copy:'+id,`<small>${name}</small><b>${id} ${icon('copy',15)}</b>`,'code')).join('')}</div>
+  openDialog('invite','Team room',`${state.hosted?'<p>Play together on up to five devices. Each player needs a separate account or guest session.</p>':''}<div class="codes">${[['Room code',code],['Your player ID',me.id]].map(([name,id])=>btn('copy:'+id,`<small>${name}</small><b>${id} ${icon('copy',15)}</b>`,'code')).join('')}</div>
     ${requests.map(p=>response(p,'out')).join('')}${invites.map(p=>response(p,'in')).join('')}
     ${members.map((p,i)=>`<div class="friend">${portrait(p.look,35)}<b>${p.name}${me.id===p.id?' (you)':''}</b><small>${i?'Player':'Host'}</small>${i&&host()?btn('remove:'+p.id,'Remove','link'):''}</div>`).join('')}
     ${!run&&host()&&members.length<5?`<p>Share your room code with friends, or invite them using their player ID.</p>${codeForm('invite','Friend’s player ID','Invite')}`:''}
@@ -272,7 +307,7 @@ async function act(data){
     case 'solo':if(state.members.length>1){act('leave');return}team=false;renderPanel();break
     case 'leave':confirmAction('Leave this team?','leaveok','You will return to a solo room.');break
     case 'leaveok':await api('leave');closeDialog();break
-    case 'invite':case 'join':invite();if(d==='join')dialog.querySelector('[data-act="request"] input')?.focus();break
+    case 'invite':case 'join':invite();window.dispatchEvent(new Event('team-open'));if(d==='join')dialog.querySelector('[data-act="request"] input')?.focus();break
     case 'copy':try{await navigator.clipboard.writeText(key);notify('Copied '+key)}catch{notify('Code '+key)}break
     case 'yes':case 'no':await api('respond',{id,invite:key==='in',accept:d==='yes'});if(d==='yes')closeDialog();else invite();break
     case 'remove':case 'cancel':await api(d,{id:key});invite();break
@@ -281,7 +316,7 @@ async function act(data){
       await api('select',{game:n,level:state.level});break
     case 'start':
       if(!host()){notify('The room host starts the game.');return}
-      if(team&&state.members.length===1){invite();return}
+      if(team&&state.members.length===1)return act('invite')
       beep(460);await api('start');break
     case 'stop':confirmAction('End the challenge?','done','Unfinished work will be lost for everyone in the room.');break
     case 'done':await api('end');closeDialog();window.scrollTo(0,0);break
@@ -335,7 +370,7 @@ async function act(data){
     case 'buyok':await api('buy',{item:n});await act('buy:'+n);break
     case 'leaders':{
       const {leaders}=await api('ranks')
-      openDialog('leaders',state.hosted?'This browser’s leaderboard':'Leaderboard','<p>Top builders by total coins earned</p>'+(leaders.map((u,i)=>`<div class="friend">${i+1}${portrait(u.look)}<b>${esc(u.name)}</b>${money(Number(u.earned))}</div>`).join('')||'<p>Complete a game with an account to join.</p>')+btn('rewards','Back to rewards','link block'));break
+      openDialog('leaders','Leaderboard','<p>Top builders by total coins earned</p>'+(leaders.map((u,i)=>`<div class="friend">${i+1}${portrait(u.look)}<b>${esc(u.name)}</b>${money(Number(u.earned))}</div>`).join('')||'<p>Complete a game with an account to join.</p>')+btn('rewards','Back to rewards','link block'));break
     }
   }
 }
@@ -359,7 +394,7 @@ document.addEventListener('submit',async e=>{
     if(f.id==='auth'){
       f.querySelector('button').disabled=true
       await api(f.dataset.mode,fields)
-      if(state.run)closeDialog();else spaces()
+      if(state.run||state.members.length>1)closeDialog();else spaces()
     }else if(f.id==='say'){
       if(!fields.text.trim())return
       await api('chat',fields);f.reset();f.elements.text.focus()
@@ -378,24 +413,10 @@ async function init(){
     $('panel').innerHTML='<h2>Start StudyVerse</h2><p>Double-click Start StudyVerse.cmd in this folder to start the local server.</p><a href="http://127.0.0.1:3210/">Open StudyVerse</a>'
     return
   }
+  $('panel').innerHTML='<h2>Opening your room…</h2>'
   await api('hello')
-  if(state.hosted){
-    await device.resume()
-    async function poll(){
-      try{
-        if(!document.hidden){
-          const previous=state.me.id
-          await api('hello')
-          if(state.me.id!==previous){
-            await device.resume()
-            notify('The temporary room was refreshed.')
-          }
-        }
-      }catch{notify('Reconnecting to the room…')}
-      finally{setTimeout(poll,state.members.length>1||modal==='invite'||state.waiting.length?3000:15000)}
-    }
-    setTimeout(poll,3500)
-  }else{
+  if(state.hosted)watchRoom()
+  else{
     const stream=new EventSource('/events')
     stream.onmessage=e=>update(JSON.parse(e.data))
     stream.onerror=()=>notify('Reconnecting to the room…')
@@ -403,4 +424,8 @@ async function init(){
   materials=await fetch('/materials/catalog.json').then(r=>r.json())
   if(space==='library')renderPanel()
 }
-init().catch(e=>notify(e.message))
+init().catch(e=>{
+  if(state)return notify(e.message)
+  $('panel').innerHTML='<h2>Connection interrupted</h2><p>Reconnect to open your saved room.</p><button id="retry" class="primary big">Try again</button>'
+  $('retry').onclick=()=>location.reload()
+})

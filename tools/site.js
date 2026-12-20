@@ -9,6 +9,6 @@ function publish(file,name=file){
   fs.mkdirSync(path.dirname(dest),{recursive:true})
   fs.copyFileSync(path.join(root,file),dest)
 }
-for(const name of ['index.html','style.css','app.js','room.js','build.js','icons.js','device.js'])publish(name)
+for(const name of ['index.html','style.css','app.js','room.js','build.js','icons.js'])publish(name)
 for(const room of ['game','library','study','lounge','cafe','bedroom'])publish('scenes/'+room+'.jpg')
 publish('lessons.json','materials/catalog.json')

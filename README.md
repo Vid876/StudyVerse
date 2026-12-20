@@ -1,8 +1,8 @@
 # StudyVerse
 
-StudyVerse is a local learning game for solo players and teams of up to five. It uses the installed Node.js runtime and browser. No package installation, external services, fonts or CDNs are needed.
+[Play StudyVerse online](https://studyverse-self.vercel.app) for cloud saves and rooms of up to five players. The separate local edition runs with Node.js and a browser without any package installation.
 
-## Start
+## Start locally
 
 On Windows, double-click **Start StudyVerse.cmd**. The launcher starts the server and opens [StudyVerse](http://127.0.0.1:3210/). Keep the console open while you play. Press Ctrl+C in that console to stop it.
 
@@ -11,14 +11,14 @@ Alternatively, run `node server.js` from this folder and open the same link. The
 ## Learn and play
 
 - Play Bridge Builder or Code Rover as a guest. A new account can keep guest progress from the current session. Log in to an existing account to use its own saved progress.
-- Use a nickname and a unique local password. After signup or login, choose what to do in **Rooms**. Open **Avatar** to choose hair, skin tone and an outfit.
+- Use a nickname and a unique password. After signup or login, choose what to do in **Rooms**. Open **Avatar** to choose hair, skin tone and an outfit.
 - The Library and Study Room are private. Pick a book, or start a focus timer at your desk. The Lounge, Café and Bedroom have break timers.
 - Pick **Class 6–8**, **Class 9–12** or **College**. Answer three questions and choose colours for each part. Drag the model to rotate it. **My builds** reopens saved projects.
 - Complete a game to collect virtual coins. Use **Rewards** to unlock outfits or view the leaderboard. There is no cash value or payment provider.
 - Choose **Team → Invite friends**. Give friends your room code. They can click **Join**, enter the code and request to join. Accept in **Invites**. Alternatively, use a friend's player ID to send an invitation. Only the host starts a build. All players must have accounts for the three additional games.
-- Chat is text only, scoped to a room. Do not share personal information. The host can remove members. The most recent 50 messages live in memory while a room exists.
+- Chat is text only, scoped to a room. Do not share personal information. The host can remove members. Each room keeps up to 50 messages while it exists.
 
-## Running a team
+## Running a local team
 
 Separate browser profiles or different browsers give independent player sessions on one computer. Ordinary tabs in a single profile share a player. The default server listens only on this computer. No system or firewall changes are required.
 
@@ -40,15 +40,18 @@ The source allowlist lives in `tools/github-sync.js`. Keep personal files, crede
 
 To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyverse-sync.off`. Restore its name and start the watcher to resume. Edits made while the watcher is stopped are picked up on its next run.
 
-## Hosted demo
+## Cloud saves and online teams
 
-[Open the Vercel demo](https://studyverse-self.vercel.app). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
+[Open StudyVerse on Vercel](https://studyverse-self.vercel.app). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
 
 If GitHub shows a successful push but Vercel blocks a deployment, check that the commit author matches the GitHub account connected to Vercel. This checkout uses the account’s GitHub noreply address through repository-local Git configuration.
 
 - `node tools/site.js` assembles the website in `dist/`. It includes only browser code, the six generated interior photos and five sample lessons. Vercel also runs the session handler under `api/`. No local credentials, study documents, or SQLite database are included.
-- Web profiles, their password verifiers, saved builds, outfits, and scores belong to the current browser. They are demo profiles and are separate from local server accounts. Clearing site storage removes them. Use a nickname and a unique demo password.
-- Team play uses temporary server memory and polling. Players routed to different instances can miss one another, and deployments or instance recycling can end a session. Use the local server for longer sessions. There are no real-money transactions. Large-scale use requires durable shared storage, moderation, privacy controls and load testing.
+- Sign up once on the website. Sign in with the same nickname and password on another device to continue a solo build or take over your seat in an active team. Only one session plays for an account at a time. Old browser demo profiles and local SQLite accounts stay separate. No local passwords, balances or PDFs are imported.
+- Friends open the same site on their own devices. Use **Team → Invite friends**, then **Join → Request to join** on each friend's device. The host accepts each request. The room updates about every two seconds during team play. The host role passes to the next player on exit. A player who stops connecting for five minutes may lose a team seat. Idle solo sessions expire after 30 minutes. Logging out of a team leaves it.
+- Vercel provides the production-only Neon connection string through `DATABASE_URL`. Never put this value in the browser or the repository. The server uses PostgreSQL over HTTPS without a package install. The first request creates account, build history and active game tables in the connected database. An unavailable database returns an error so players can retry.
+- `sv_accounts` holds salted scrypt password verifiers, outfits, coins and a solo checkpoint. `sv_builds` holds earned projects. `sv_live` contains active rooms, server-side tasks, chat, hashed session identifiers, and per-player views. Expired sessions are pruned on a subsequent write. Each action uses a revision check to commit room changes and rewards together. Session cookies rotate on login and logout.
+- The free deployment is intended for small groups. One shared revision serializes room mutations. Larger traffic needs separate room partitions, capacity testing and moderation. Check [Neon plan limits](https://neon.com/docs/introduction/plans) and [Vercel usage](https://vercel.com/docs/limits) before expanding. There is no real-money payment system.
 
 <details>
 <summary>Interior artwork and generation prompts</summary>
