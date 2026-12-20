@@ -9,6 +9,7 @@ const dotGit = path.join(root, '.git')
 const config = path.join(dotGit, 'studyverse-sync.json')
 const lock = path.join(dotGit, 'studyverse-sync.pid')
 const status = path.join(dotGit, 'studyverse-sync.log')
+const scene = /^scenes\/(game|library|study|lounge|cafe|bedroom)\.jpg$/
 const env = {...process.env, GIT_TERMINAL_PROMPT:'0', GH_PROMPT_DISABLED:'1', STUDYVERSE_SYNC:'1'}
 const mode = process.argv[2]
 
@@ -30,6 +31,7 @@ function log(message) {
 }
 function allowed(file) {
   file = file.replace(/\\/g,'/')
+  if (scene.test(file)||file==='vercel.json'||file==='.vercelignore')return true
   if (/^(?:\.gitattributes|\.gitignore|README\.md|Start StudyVerse\.cmd|lessons\.json|package(?:-lock)?\.json|tsconfig\.json)$/.test(file)) return true
   if (/(^|\/)(\.|materials\/|data\/|node_modules\/|dist\/|coverage\/|tmp\/|backups?\/)/i.test(file)) return false
   if (/(^|[./_-])(local|secrets?|credentials?|private|tokens?|keys?|passwords?)([./_-]|$)/i.test(file)) return false
@@ -80,7 +82,10 @@ function sync() {
         const stat=fs.lstatSync(full,{throwIfNoEntry:false})
         if (!stat) continue
         if (!stat.isFile()||stat.size>2*1024*1024) throw Error('Unexpected file type or size. Review the working tree.')
-        checkText(fs.readFileSync(full,'utf8'))
+        if(scene.test(file)){
+          const image=fs.readFileSync(full)
+          if(image.readUInt16BE(0)!==0xffd8||image.readUInt16BE(image.length-2)!==0xffd9)throw Error('Expected a JPEG room scene.')
+        }else checkText(fs.readFileSync(full,'utf8'))
       }
       const newFiles=changes.filter(row=>row[0]==='?').map(row=>row.slice(3)).filter(allowed)
       if (newFiles.length) git('--literal-pathspecs','add','--intent-to-add','--',...newFiles)

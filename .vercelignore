@@ -1,0 +1,11 @@
+data/
+materials/
+tmp/
+dist/
+.env*
+*.log
+*.db*
+*.pdf
+*.sqlite*
+*.pem
+*.key

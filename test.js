@@ -14,15 +14,39 @@ before(async()=>{
 })
 after(()=>server.close())
 test('code sync excludes local data, library files, credentials and generated files',()=>{
-  for(const name of ['app.js','src/new-game.ts','Start StudyVerse.cmd','tools/github-sync.js','lessons.json','README.md']){
+  for(const name of ['app.js','src/new-game.ts','Start StudyVerse.cmd','tools/github-sync.js','lessons.json','README.md','scenes/game.jpg','vercel.json','.vercelignore']){
     assert.equal(allowed(name),true,name)
   }
   for(const name of ['data/studyverse.db','materials/book.pdf','materials/catalog.json','materials/pages/example.jpg',
-    'materials/local.js','data/users.js','src/.env.js','.git/config','node_modules/package/index.js','keys.js','credentials.ts','lib/secret.js','.env','test.log']){
+    'materials/local.js','data/users.js','src/.env.js','.git/config','node_modules/package/index.js','keys.js','credentials.ts','lib/secret.js','.env','test.log','scenes/photo.jpg','scenes/game.png','.vercel/project.json']){
     assert.equal(allowed(name),false,name)
   }
   assert.throws(()=>checkText('ghp_'+'x'.repeat(36)))
   assert.throws(()=>checkText('a'+String.fromCharCode(0)+'b'))
+})
+test('the web API accepts pre-parsed requests, keeps browser profiles separate and serves only the six room photos',async()=>{
+  const handler=require('./api/session')
+  let cookie=''
+  async function call(body){
+    let result
+    await handler({body,method:'POST',headers:{cookie,'content-type':'application/json'}},{
+      setHeader(name,value){if(name==='Set-Cookie')cookie=value.split(';')[0]},
+      writeHead(){return this},end(raw){result=JSON.parse(raw)}
+    })
+    return result
+  }
+  assert.equal((await call({action:'hello'})).hosted,true)
+  assert.ok((await call({action:'register'})).error)
+  const profile=await call({action:'device',name:'BrowserPlayer',look:[2,1,3],coins:30,earned:30,owned:0})
+  assert.equal(profile.me.registered,true)
+  assert.equal((await call({action:'select',game:2,level:0})).game,2)
+  assert.equal((await call({action:'logout'})).me.registered,false)
+  for(const name of ['game','library','study','lounge','cafe','bedroom']){
+    const image=await fetch(base+'/scenes/'+name+'.jpg')
+    assert.equal(image.headers.get('content-type'),'image/jpeg')
+    await image.body.cancel()
+  }
+  assert.equal((await fetch(base+'/scenes/other.jpg')).status,404)
 })
 async function client(){
   let cookie=''

@@ -1,0 +1,14 @@
+'use strict'
+const fs=require('node:fs')
+const path=require('node:path')
+
+// Publish only web assets. The local database and reading collection never enter the build.
+const root=path.join(__dirname,'..')
+function publish(file,name=file){
+  const dest=path.join(root,'dist',name)
+  fs.mkdirSync(path.dirname(dest),{recursive:true})
+  fs.copyFileSync(path.join(root,file),dest)
+}
+for(const name of ['index.html','style.css','app.js','room.js','build.js','icons.js','device.js'])publish(name)
+for(const room of ['game','library','study','lounge','cafe','bedroom'])publish('scenes/'+room+'.jpg')
+publish('lessons.json','materials/catalog.json')

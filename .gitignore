@@ -19,3 +19,4 @@ tmp/
 *.p12
 *.bak
 *.log
+.vercel/

@@ -9,7 +9,7 @@ const {DatabaseSync} = require('node:sqlite')
 const challenges = require('./challenges')
 const derive = promisify(crypto.scrypt)
 const data = path.join(__dirname,'data')
-fs.mkdirSync(data,{recursive:true})
+if(require.main===module)fs.mkdirSync(data,{recursive:true})
 const db = new DatabaseSync(require.main===module?path.join(data,'studyverse.db'):':memory:')
 db.exec(`PRAGMA journal_mode=WAL;
   CREATE TABLE IF NOT EXISTS users (
@@ -29,7 +29,8 @@ const code=()=>crypto.randomBytes(3).toString('hex').toUpperCase()
 const rooms=new Map(), sessions=new Map(), players=new Map(), limits=new Map()
 const check=(condition,message)=>{if(!condition)throw Error(message)}
 const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
-const person=p=>({id:p.id, name:p.name, look:p.look, registered:!!p.uid})
+const hasProfile=p=>!!(p.uid||p.deviceProfile)
+const person=p=>({id:p.id, name:p.name, look:p.look, registered:hasProfile(p)})
 const takeCode=()=>{let id=code();while(players.has(id)||rooms.has(id))id=code();return id}
 
 function createRoom(p) {
@@ -37,19 +38,19 @@ function createRoom(p) {
   p.room=room
   rooms.set(room.id,room)
 }
-function createSession(res) {
+function createSession(res,hosted=false) {
   const token=random()
-  const p={id:takeCode(),name:'Guest',uid:null,look:[0,0,0],coins:0,earned:0,owned:0,token,
+  const p={id:takeCode(),name:'Guest',uid:null,look:[0,0,0],coins:0,earned:0,owned:0,token,hosted,
     streams:new Set(),last:Date.now(),requests:new Set(),invites:new Set(),builds:[]}
   players.set(p.id,p)
   sessions.set(token,p)
   createRoom(p)
-  res.setHeader('Set-Cookie',`sv=${token}; HttpOnly; SameSite=Strict; Path=/`)
+  res.setHeader('Set-Cookie',`sv=${token}; HttpOnly; SameSite=Strict; Path=/${hosted?'; Secure':''}`)
   return p
 }
 function snapshot(p){
   const r=p.room, run=r.run, task=run?.tasks[run.step]
-  return {me:{...person(p),coins:p.coins,earned:p.earned,owned:p.owned},code:r.id,
+  return {hosted:p.hosted,me:{...person(p),coins:p.coins,earned:p.earned,owned:p.owned},code:r.id,
     members:r.members.map(person), game:r.game,level:r.level,chat:r.messages,
     requests:p===r.members[0]?[...r.pending].map(person):[],
     invites:[...p.invites].map(t=>({code:t.id,host:t.members[0].name})),
@@ -82,7 +83,7 @@ function exit(p){
     for(const q of old.pending){q.requests.delete(old);emit(q)}
     for(const q of players.values())if(q.invites.delete(old))emit(q)
   }else{
-    if(!old.members[0].uid&&old.game>1&&!old.run)old.game=0
+    if(!hasProfile(old.members[0])&&old.game>1&&!old.run)old.game=0
     publish(old)
   }
 }
@@ -95,7 +96,7 @@ function join(p,r){
   exit(p)
   r.members.push(p)
   p.room=r
-  if(!p.uid&&r.game>1)r.game=0
+  if(!hasProfile(p)&&r.game>1)r.game=0
   publish(r)
 }
 function applyUser(p,u){
@@ -163,10 +164,22 @@ async function action(p,b,ip){
   const id=String(b.id||'').trim().toUpperCase()
   switch(b.action){
     case 'hello':break
-    case 'register': case 'login':await auth(p,b,ip);break
+    case 'register': case 'login':
+      check(!p.hosted,'Online demo profiles are local to your browser.')
+      await auth(p,b,ip);break
+    case 'device':{
+      // Device-only profiles grant no server identity or access to another user's records.
+      check(p.hosted&&!hasProfile(p),'Start with a guest session.')
+      const {name,look,coins,earned,owned}=b
+      check(typeof name==='string'&&/^[a-z0-9_]{3,18}$/i.test(name),'Use 3–18 letters, numbers or underscores.')
+      check(Array.isArray(look)&&look.length===3&&valid(look[0],5)&&valid(look[1],5)&&valid(look[2],8),'Invalid avatar.')
+      check(valid(coins,100000000)&&valid(earned,100000000)&&coins<=earned&&valid(owned,256),'Invalid device progress.')
+      Object.assign(p,{name,look,coins,earned,owned,deviceProfile:true,builds:[]})
+      break
+    }
     case 'logout':
       exit(p);createRoom(p)
-      Object.assign(p,{uid:null,name:'Guest',look:[0,0,0],coins:0,earned:0,owned:0,builds:[]})
+      Object.assign(p,{uid:null,deviceProfile:false,name:'Guest',look:[0,0,0],coins:0,earned:0,owned:0,builds:[]})
       break
     case 'look':
       check(Array.isArray(b.look)&&b.look.length===3&&valid(b.look[0],5)&&valid(b.look[1],5)&&valid(b.look[2],8),'Invalid look.')
@@ -175,11 +188,13 @@ async function action(p,b,ip){
       if(p.uid){sql('UPDATE users SET look=? WHERE id=?').run(JSON.stringify(p.look),p.uid);refreshUser(p.uid)}
       break
     case 'buy':{
-      check(p.uid&&valid(b.item,8)&&prices[b.item],'Sign up to unlock outfits.')
+      check(hasProfile(p)&&valid(b.item,8)&&prices[b.item],'Sign up to unlock outfits.')
       const bit=1<<b.item, price=prices[b.item]
       check(!(p.owned&bit)&&p.coins>=price,'You need more coins or already own this outfit.')
-      sql('UPDATE users SET coins=coins-?,owned=owned|? WHERE id=?').run(price,bit,p.uid)
-      refreshUser(p.uid)
+      if(p.uid){
+        sql('UPDATE users SET coins=coins-?,owned=owned|? WHERE id=?').run(price,bit,p.uid)
+        refreshUser(p.uid)
+      }else{p.coins-=price;p.owned|=bit}
       break
     }
     case 'library':
@@ -249,13 +264,13 @@ async function action(p,b,ip){
     case 'select':
       requireHost()
       check(!r.run&&valid(b.game,5)&&valid(b.level,3),'Cannot change the current game.')
-      check(b.game<2||r.members.every(m=>m.uid),'Everyone needs an account to play this game.')
+      check(b.game<2||r.members.every(hasProfile),'Everyone needs an account to play this game.')
       r.game=b.game;r.level=b.level
       break
     case 'start':
       requireHost()
       check(!r.run,'A build is already in progress.')
-      check(r.game<2||r.members.every(m=>m.uid),'Everyone needs an account for this game.')
+      check(r.game<2||r.members.every(hasProfile),'Everyone needs an account for this game.')
       r.run={id:random(),step:0,tasks:challenges(r.game,r.level),wrong:new Set(),mistakes:new Set(),rewards:{},colors:[],by:[]}
       break
     case 'answer':{
@@ -277,16 +292,16 @@ async function action(p,b,ip){
   if(b.action!=='hello')publish(p.room)
   return snapshot(p)
 }
-const assets=['index.html','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json']
+const assets=['index.html','style.css','app.js','icons.js','room.js','build.js','device.js','materials/catalog.json']
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
   res.setHeader('Cache-Control','no-store')
   const url=req.url.split('?')[0]
-  if(url!=='/api'&&url!=='/events'){
+  if(url!=='/api'&&url!=='/api/session'&&url!=='/events'){
     const file=url==='/'?'index.html':url.slice(1)
-    if(!assets.includes(file)&&!/^materials\/[\w-]+\.(pdf|txt)$/.test(file)&&!/^materials\/pages\/a\d+-\d+\.jpg$/.test(file)){res.writeHead(404).end();return}
+    if(!assets.includes(file)&&!/^scenes\/(game|cafe|bedroom|library|study|lounge)\.jpg$/.test(file)&&!/^materials\/[\w-]+\.(pdf|txt)$/.test(file)&&!/^materials\/pages\/a\d+-\d+\.jpg$/.test(file)){res.writeHead(404).end();return}
     if(file.endsWith('.pdf')){
       res.setHeader('Content-Security-Policy',"frame-ancestors 'self'")
       res.setHeader('Content-Disposition','inline')
@@ -311,14 +326,15 @@ const server=http.createServer(async(req,res)=>{
   try{
     check(req.method==='POST'&&req.headers['content-type']==='application/json','Use JSON.')
     check(!req.headers.origin||new URL(req.headers.origin).host===req.headers.host,'Invalid origin.')
-    const ip=req.socket.remoteAddress
-    let raw=''
-    for await (const chunk of req){raw+=chunk;check(raw.length<=4096,'Request too large.')}
+    const ip=req.studyverseHosted?req.headers['x-real-ip']||req.socket?.remoteAddress:req.socket.remoteAddress
+    let raw=req.body?(typeof req.body==='string'?req.body:JSON.stringify(req.body)):''
+    if(!raw)for await (const chunk of req){raw+=chunk;check(raw.length<=4096,'Request too large.')}
+    check(raw.length<=4096,'Request too large.')
     const b=JSON.parse(raw)
     if(!p){
       check(b.action==='hello','Session ended. Reload this page.')
       throttle(ip+'/hello',100,60000)
-      p=createSession(res)
+      p=createSession(res,!!req.studyverseHosted)
     }
     throttle(p.id,100,10000)
     p.last=Date.now()
