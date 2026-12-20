@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Fractions in everyday life",
+    "level": "Class 6–8",
+    "tag": "Math",
+    "text": "A fraction describes equal parts of a whole. In 3/4, the denominator 4 tells us how many equal parts make up the whole. The numerator 3 tells us how many we have.\n\nImagine four friends share three identical pizzas equally. Each friend receives one quarter of each pizza, so each gets 3/4 of a pizza in total.\n\nTo compare fractions, write them with equal denominators. For example, 2/3 is 8/12 and 3/4 is 9/12. That makes 3/4 the larger share.\n\nTry it on paper. Which is larger, 5/6 or 7/9? Use 18 as a denominator. You get 15/18 and 14/18, so 5/6 wins."
+  },
+  {
+    "title": "Motion and acceleration",
+    "level": "Class 9–12",
+    "tag": "Science",
+    "text": "Speed describes the distance covered per unit of time. Velocity includes direction. Two trains moving at the same speed in opposite directions have different velocities.\n\nAcceleration is the change in velocity divided by elapsed time. A cyclist going from 2 m/s to 10 m/s in 4 seconds has an average acceleration of (10 − 2) / 4 = 2 m/s².\n\nOn a velocity–time graph the slope gives acceleration. The signed area between the graph and the time axis gives displacement. Draw a straight line rising from 2 to 10 over four seconds. Its area is (2 + 10) × 4 / 2 = 24 metres."
+  },
+  {
+    "title": "How models learn",
+    "level": "College",
+    "tag": "AI & ML",
+    "text": "In supervised learning, each training example pairs an input with a target. A house price model might use floor area, location and age to predict a sale price.\n\nA loss function measures prediction error. Training adjusts the parameters to lower the loss. Validation data helps choose model settings. Keep a separate test set to measure performance after those choices are complete.\n\nWhen the training loss keeps falling while validation loss rises, the model may be fitting noise. Simpler features, regularisation and earlier stopping can help. Check the data split for duplicate examples before trusting the results."
+  },
+  {
+    "title": "Percentages and ratios",
+    "level": "Govt exams",
+    "tag": "Quantitative aptitude",
+    "text": "A ratio of 3 : 5 divides a total into eight equal units. For 640 candidates the groups contain 240 and 400 people. Start by adding the parts, then divide the total by that sum.\n\nFor percentage change, divide the change by the starting value and multiply by 100. A score rising from 60 to 75 increases by 15/60 × 100 = 25%.\n\nSuccessive changes use different bases. If a quantity rises by 20% and then falls by 20%, the multiplier is 1.2 × 0.8 = 0.96. The result is a 4% decrease.\n\nPractice. A price falls from 500 to 400. It must then rise 25% to return to 500 because the second change starts at 400."
+  },
+  {
+    "title": "Number series strategies",
+    "level": "Govt exams",
+    "tag": "Reasoning",
+    "text": "Start by checking differences between consecutive terms. In 3, 7, 13, 21, 31 the gaps are 4, 6, 8, 10. Continuing that pattern gives 43.\n\nFor 2, 6, 18, 54 check ratios instead. Each term triples, so the next is 162.\n\nIf neither pattern works, check alternating positions. In 1, 10, 4, 20, 9, 30 the odd positions are squares and the even positions are multiples of ten. A natural next term is 16."
+  }
+]
