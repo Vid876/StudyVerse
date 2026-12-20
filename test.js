@@ -6,12 +6,24 @@ const fs=require('node:fs')
 const path=require('node:path')
 const server=require('./server')
 const questions=require('./challenges')
+const {allowed,checkText}=require('./tools/github-sync')
 let base
 before(async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   base=`http://127.0.0.1:${server.address().port}`
 })
 after(()=>server.close())
+test('code sync excludes local data, library files, credentials and generated files',()=>{
+  for(const name of ['app.js','src/new-game.ts','Start StudyVerse.cmd','tools/github-sync.js','lessons.json','README.md']){
+    assert.equal(allowed(name),true,name)
+  }
+  for(const name of ['data/studyverse.db','materials/book.pdf','materials/catalog.json','materials/pages/example.jpg',
+    'materials/local.js','data/users.js','src/.env.js','.git/config','node_modules/package/index.js','keys.js','credentials.ts','lib/secret.js','.env','test.log']){
+    assert.equal(allowed(name),false,name)
+  }
+  assert.throws(()=>checkText('ghp_'+'x'.repeat(36)))
+  assert.throws(()=>checkText('a'+String.fromCharCode(0)+'b'))
+})
 async function client(){
   let cookie=''
   async function send(action,body={}){
