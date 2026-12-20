@@ -79,10 +79,66 @@ function animateInterior(kind,game) {
     ctx.fillStyle=gradient;ctx.globalAlpha=opacity
     ctx.fillRect(x-size,y-size,2*size,2*size)
   }
+
+  function playEffect(t){
+    ctx.save()
+    ctx.lineWidth=1.3
+    ctx.strokeStyle=accent
+    ctx.fillStyle=accent
+    // Divide the scene into two banks, leaving the model unobstructed.
+    for(const sign of [-1,1]){
+      ctx.save()
+      ctx.translate(576,0)
+      ctx.scale(sign,1)
+      if(game===0){
+        // A moving survey point traces the two suspension curves.
+        const y=x=>202+(x-373)**2*.004
+        ctx.globalAlpha=.24
+        ctx.beginPath()
+        for(let x=196;x<=535;x+=3)ctx.lineTo(x,y(x))
+        for(let x=201;x<535;x+=23){ctx.moveTo(x,y(x));ctx.lineTo(x,374)}
+        ctx.moveTo(194,374);ctx.lineTo(530,374)
+        ctx.stroke()
+        const x=366+Math.sin(t*.6)*144
+        glow(x,y(x),10,accent,.8)
+      }else if(game===1){
+        // Signals following circuit traces.
+        for(let j=0;j<6;j++){
+          const y=192+j*55
+          ctx.globalAlpha=.22
+          ctx.beginPath();ctx.moveTo(546,y);ctx.lineTo(405,y);ctx.lineTo(343,y+40);ctx.lineTo(236,y+40);ctx.stroke()
+          const x=546-(t*55+j*95)%310
+          glow(x,y+Math.max(0,Math.min(40,(405-x)*40/62)),8,accent,.8)
+        }
+      }else if(game===2){
+        for(let i=0;i<4;i++)for(let j=0;j<5;j++){
+          const x=295+i*61,y=210+j*78+Math.sin(t+i)*8
+          ctx.globalAlpha=.09
+          if(i<3)for(const dy of [-1,0,1]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+61,y+dy*78);ctx.stroke()}
+          glow(x,y,7,accent,.5+.45*Math.sin(t*3+i+j))
+        }
+      }else{
+        for(const [u,v,z] of sparks.slice(0,38)){
+          const k=(v+t*(game===3?.17:.038))%1
+          const x=244+286*u,y=game===3?110+k*540:640-k*520
+          ctx.globalAlpha=Math.sin(k*Math.PI)*.5
+          if(game===3)ctx.fillRect(x,y,1.8,6+24*z)
+          else{
+            ctx.beginPath();ctx.ellipse(x+Math.sin(t+u*6)*17,y,2+z*3,4+z*6,Math.cos(t+v*8),0,Math.PI*2)
+            ctx.fill()
+          }
+        }
+      }
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+
   function atmosphere(t){
     ctx.clearRect(0,0,1152,768)
     ctx.globalCompositeOperation='lighter'
     if(kind==='game'){
+      if(!holo)playEffect(t)
       glow(576,482,130,accent,.22+Math.sin(t*1.9)*.04)
       glow(576,390,167,accent,.1)
       ctx.strokeStyle=accent
