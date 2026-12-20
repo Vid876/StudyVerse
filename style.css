@@ -43,9 +43,6 @@ header{height:var(--top);padding:0 var(--gap);background:#111228;border-bottom:1
 .simple{color:#c2b9e0;padding:0 10px}
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(333px,26.6vw,424px);padding-right:var(--gap);height:calc(100dvh - var(--top));min-height:600px;background:radial-gradient(ellipse at 41% 58%,#4b357c 0%,#2b2354 30%,#191933 56%,#0f1126 86%);overflow:hidden}
 #world{position:relative;min-width:0}
-#stars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#stars i{position:absolute;width:3px;height:3px;background:#c6c8ff;border-radius:50%;box-shadow:0 0 5px #c6afff}
-#stars i.spark{width:14px;height:14px;clip-path:polygon(50% 0%,62% 39%,100% 50%,61% 62%,50% 100%,41% 61%,0 50%,40% 40%);background:#dfd4ff}
 #where,#controls{position:absolute;z-index:1;left:var(--gap);right:var(--gap)}
 #where{top:var(--gap);gap:15px}
 .count{font-size:.83rem;border-radius:22px;padding:7px 12px;gap:8px;background:#ffffff0d;border:1px solid #ffffff10;color:#d8d7ed;font-weight:500}
@@ -59,13 +56,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(333px,26.6vw,424px);
 .roomlink svg,.choice svg,.thumb svg{filter:drop-shadow(0 3px 2px #280d563d)}
 .roomlink:hover span,.roomlink.chosen span{background:linear-gradient(145deg,#a478ff,#7140ec);box-shadow:0 0 21px #7744fe70;border-color:#be9aff}
 .roomlink.chosen{color:white}
-#room-art{position:absolute;inset:7.5% 1% 6% calc(var(--gap) + 66px);display:flex;justify-content:center;align-items:center}
-#room-art:before{content:"";position:absolute;left:15%;right:15%;height:25%;bottom:8%;border-radius:50%;background:#632fef7a;filter:blur(43px)}
-.scene,.model{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 23px 19px #0b052980)}
-.scene .seat{cursor:pointer}
-.seat:hover circle{fill:#7845f4}
-.hovercube,.head{animation:bob 3s ease-in-out infinite alternate}
-.head{animation-duration:2.4s}
+.head{animation:bob 2.4s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-4px)}}
 #controls{bottom:var(--gap);justify-content:space-between;pointer-events:none}
 #controls button{pointer-events:auto}
@@ -269,7 +260,6 @@ main{padding:0;grid-template-columns:minmax(0,1fr) clamp(336px,26vw,410px);backg
 .roomlink.chosen{box-shadow:inset 0 0 0 1px #ae92ff33}
 .roomlink.chosen:before{content:"";position:absolute;left:-10px;top:22%;bottom:22%;width:3px;border-radius:0 3px 3px 0;background:#9f84ff}
 #room-art,.wide #room-art{position:absolute;inset:0 0 0 var(--rail);display:block;overflow:hidden;container-type:size;isolation:isolate}
-#room-art:before{display:none}
 .plate{position:absolute;inset:0;background:#10131b;isolation:isolate}
 .interior{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100cqw,150cqh);aspect-ratio:1.5}
 .interior img,#atmosphere{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

@@ -44,6 +44,8 @@ To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyver
 
 [Open the Vercel demo](https://studyverse-self.vercel.app). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
 
+If GitHub shows a successful push but Vercel blocks a deployment, check that the commit author matches the GitHub account connected to Vercel. This checkout uses the account’s GitHub noreply address through repository-local Git configuration.
+
 - `node tools/site.js` assembles the website in `dist/`. It includes only browser code, the six generated interior photos and five sample lessons. Vercel also runs the session handler under `api/`. No local credentials, study documents, or SQLite database are included.
 - Web profiles, their password verifiers, saved builds, outfits, and scores belong to the current browser. They are demo profiles and are separate from local server accounts. Clearing site storage removes them. Use a nickname and a unique demo password.
 - Team play uses temporary server memory and polling. Players routed to different instances can miss one another, and deployments or instance recycling can end a session. Use the local server for longer sessions. There are no real-money transactions. Large-scale use requires durable shared storage, moderation, privacy controls and load testing.
