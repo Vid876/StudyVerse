@@ -30,6 +30,16 @@ For a trusted, isolated local demo on multiple devices, a host can explicitly bi
 - The Library ships with five sample lessons in `lessons.json`. To customise it, copy that file to `materials/catalog.json` if you do not already have a local catalog. Add PDFs to `materials` and entries with title, level, tag, file and pages to the local catalog. The entire `materials` directory stays on this computer and is excluded from Git.
 - Run `node --test test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
 
+## Optional private GitHub sync
+
+Sync is local to the configured checkout. A fresh clone does not enable it. In an enabled checkout, starting StudyVerse starts the watcher. Run `node tools/github-sync.js --watch` to watch code without opening the game, or `node tools/github-sync.js --once` for one pass.
+
+On `main`, the watcher groups edits for 15 seconds after the last save, commits eligible code changes and pushes them to the configured private GitHub repository. The local post-commit hook also handles manual commits. Automatic pushes verify the repository identity and private visibility, use the signed-in GitHub CLI and never force-push. The watcher retries connection failures and checks for missed work every minute.
+
+The source allowlist lives in `tools/github-sync.js`. Keep personal files, credentials and private materials outside source code. Database files, the local Library, environment files and generated dependencies are excluded. A staged change, a possible secret or a conflicting remote update can pause sync. Check `.git/studyverse-sync.log` and `git status` for details.
+
+To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyverse-sync.off`. Restore its name and start the watcher to resume. Edits made while the watcher is stopped are picked up on its next run.
+
 ## Deployment limits
 
 This single-process local prototype was tested with five simultaneous sessions in one room. It has no internet deployment, real-money transactions or certification for 10,000 concurrent players or 100 signups per second. A public student service would need shared session and room infrastructure, protected transport, age-appropriate moderation and privacy controls, permission to distribute the teaching materials, and measured load tests. Do not expose this demo to the public internet.
