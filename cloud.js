@@ -20,7 +20,8 @@ function changesFor(store,account){
       return name.toLowerCase()
     },
     save(p,resume){
-      dirty.set(p.uid,{id:p.uid,name:p.name,avatar:p.look,coins:p.coins,earned:p.earned,owned:p.owned,resume,...registration})
+      dirty.set(p.uid,{id:p.uid,name:p.name,avatar:p.look,coins:p.coins,earned:p.earned,owned:p.owned,
+        listed:!!p.listed,resume,...registration})
     },
     record(owner,build){builds.push({owner,build})},
     library:store.library,ranks:store.ranks,

@@ -31,6 +31,7 @@ async function setup(sql){
     avatar jsonb NOT NULL, coins integer NOT NULL CHECK(coins>=0), earned integer NOT NULL,
     owned integer NOT NULL, resume jsonb
   )`)
+  await sql('ALTER TABLE sv_accounts ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false')
   await sql(`CREATE TABLE IF NOT EXISTS sv_builds (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, owner text NOT NULL REFERENCES sv_accounts(id),
     build jsonb NOT NULL
@@ -50,13 +51,13 @@ const commitSQL=`WITH tick AS (
     WHERE singleton AND version=$1 RETURNING version
   ), changes AS (
     SELECT x.* FROM tick CROSS JOIN jsonb_to_recordset($4::jsonb) AS x(
-      id text,name text,salt text,verifier text,avatar jsonb,coins int,earned int,owned int,resume jsonb)
+      id text,name text,salt text,verifier text,avatar jsonb,coins int,earned int,owned int,resume jsonb,listed boolean)
   ), created AS (
     INSERT INTO sv_accounts(id,name,salt,verifier,avatar,coins,earned,owned,resume)
     SELECT id,name,salt,verifier,avatar,coins,earned,owned,resume FROM changes
     WHERE verifier IS NOT NULL RETURNING id
   ), saved AS (
-    UPDATE sv_accounts a SET avatar=c.avatar,coins=c.coins,earned=c.earned,owned=c.owned,resume=c.resume
+    UPDATE sv_accounts a SET avatar=c.avatar,coins=c.coins,earned=c.earned,owned=c.owned,resume=c.resume,listed=c.listed
     FROM changes c WHERE a.id=c.id AND c.verifier IS NULL RETURNING a.id
   ), history AS (
     INSERT INTO sv_builds(owner,build)
@@ -71,7 +72,7 @@ function postgres(connection){
   async function read(query,params){
     try{return await sql(query,params)}
     catch(err){
-      if(err.code!=='42P01')throw err
+      if(!['42P01','42703'].includes(err.code))throw err
       ready??=setup(sql).finally(()=>{ready=null})
       await ready
       return sql(query,params)
@@ -84,7 +85,10 @@ function postgres(connection){
     },
     async load(username){
       const [[version,world,account]]=await read(`SELECT version,world::text,
-        (SELECT row_to_json(a)::text FROM sv_accounts a WHERE id=$1) FROM sv_live WHERE singleton`,[username])
+        (SELECT row_to_json(a)::text FROM (
+          SELECT id,name,salt,verifier,avatar,coins,earned,owned,resume,listed
+          FROM sv_accounts WHERE id=$1
+        ) a) FROM sv_live WHERE singleton`,[username])
       return {version,world:JSON.parse(world),account:account&&JSON.parse(account)}
     },
     async commit({version,world,views,changes,builds}){
@@ -96,7 +100,7 @@ function postgres(connection){
       return rows.map(([b])=>JSON.parse(b))
     },
     async ranks(){
-      const rows=await sql('SELECT name,earned,avatar::text FROM sv_accounts WHERE earned>0 ORDER BY earned DESC,id LIMIT 10')
+      const rows=await read('SELECT name,earned,avatar::text FROM sv_accounts WHERE listed AND earned>0 ORDER BY earned DESC,id LIMIT 10')
       return rows.map(([name,earned,avatar])=>({name,earned:Number(earned),look:JSON.parse(avatar)}))
     }
   }

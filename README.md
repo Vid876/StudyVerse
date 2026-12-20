@@ -42,6 +42,8 @@ To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyver
 
 ## Cloud saves and online teams
 
+Online scores are private by default. Use **Rewards → Leaderboard → Join leaderboard** to show your nickname, avatar and total earnings in the public top ten. **Hide my score** reverses this.
+
 [Open StudyVerse on Vercel](https://studyverse-self.vercel.app). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
 
 If GitHub shows a successful push but Vercel blocks a deployment, check that the commit author matches the GitHub account connected to Vercel. This checkout uses the account’s GitHub noreply address through repository-local Git configuration.

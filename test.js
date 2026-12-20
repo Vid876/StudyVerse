@@ -167,7 +167,7 @@ function testStore(){
       return true
     },
     async library(uid){return history.filter(row=>row.owner===uid).map(row=>row.build).reverse()},
-    async ranks(){return [...accounts.values()].map(({name,earned,avatar})=>({name,earned,look:avatar}))},
+    async ranks(){return [...accounts.values()].filter(u=>u.listed&&u.earned).map(({name,earned,avatar})=>({name,earned,look:avatar}))},
     expire(){for(const p of world.players)p.last=0;views={}}
   }
 }
@@ -192,6 +192,10 @@ test('cloud saves survive logout and idle expiry with the correct solo question 
   await a('select',{game:4,level:2})
   await build([a])
   const saved=a.state.me.coins
+  assert.equal((await b('ranks')).leaders.length,0)
+  await assert.rejects(b('ranking',{listed:true}),/Log in/)
+  await a('ranking',{listed:true})
+  assert.equal((await b('ranks')).leaders[0].name,account.name)
   const {run}=await a('start')
   for(let answer=0;answer<3&&a.state.run.step===0;answer++)await a('answer',{run:run.id,answer,step:0,color:4})
   const task=a.state.run.task
@@ -203,6 +207,10 @@ test('cloud saves survive logout and idle expiry with the correct solo question 
   const resumed=await b('login',{...account,name:'traveller'})
   assert.deepEqual(resumed.me.look,[2,3,1])
   assert.equal(resumed.me.coins,saved)
+  assert.equal(resumed.me.listed,true)
+  await b('ranking',{listed:false})
+  assert.equal((await a('hello')).me.registered,false)
+  assert.equal((await a('ranks')).leaders.length,0)
   assert.equal(resumed.run.step,1)
   assert.equal(resumed.game,4)
   assert.equal(resumed.level,2)
@@ -210,7 +218,6 @@ test('cloud saves survive logout and idle expiry with the correct solo question 
   assert.deepEqual(resumed.run.colors,[4])
   assert.equal(resumed.run.completedBy[0],resumed.me.id)
   assert.equal((await b('library')).builds.length,1)
-  assert.equal((await a('hello')).me.registered,false)
   const {world}=await store.load()
   assert.doesNotMatch(JSON.stringify(world),/password|verifier|salt|test-in-memory-only/)
   await b('end')

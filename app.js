@@ -256,6 +256,7 @@ function profile(){
     <strong>Hair</strong>${swatches('hair',hairs,look[1])}
     <strong>Outfit · ${outfits[look[2]]}</strong>
     <div class="swatch">${shirts.map((c,i)=>btn('shirt:'+i,!cost[i]||me.owned&(1<<i)?(i===look[2]?icon('check',16):''):icon('lock',15),'dot',outfits[i]).replace('class="dot"',`class="dot" style="background:${c}"`)).join('')}</div>
+    ${state.hosted&&me.registered?'<p>Your avatar, coins and progress are saved to your cloud account.</p>':''}
     ${btn('save','Save avatar','primary big')}${me.registered?btn('logout','Log out','link block'):'<p>Sign up to keep your custom avatar.</p>'}`)
 }
 function rewards(){
@@ -368,9 +369,18 @@ async function act(data){
       }
       look=me.look.slice();look[2]=n;profile();break
     case 'buyok':await api('buy',{item:n});await act('buy:'+n);break
+    case 'ranking':
+      await api('ranking',{listed:!me.listed})
+      return act('leaders')
     case 'leaders':{
       const {leaders}=await api('ranks')
-      openDialog('leaders','Leaderboard','<p>Top builders by total coins earned</p>'+(leaders.map((u,i)=>`<div class="friend">${i+1}${portrait(u.look)}<b>${esc(u.name)}</b>${money(Number(u.earned))}</div>`).join('')||'<p>Complete a game with an account to join.</p>')+btn('rewards','Back to rewards','link block'));break
+      const visibility=state.hosted&&me.registered?
+        `<p>${me.listed?'Your nickname, avatar and score can appear in the public top 10.':'Your score is private. Join to show your nickname, avatar and score in the public top 10.'}</p>`+
+          btn('ranking',me.listed?'Hide my score':'Join leaderboard','soft block'):''
+      openDialog('leaders','Leaderboard','<p>Top builders by total coins earned</p>'+
+        (leaders.map((u,i)=>`<div class="friend">${i+1}${portrait(u.look)}<b>${esc(u.name)}</b>${money(Number(u.earned))}</div>`).join('')||
+          '<p>No scores on the board yet.</p>')+visibility+btn('rewards','Back to rewards','link block'))
+      break
     }
   }
 }

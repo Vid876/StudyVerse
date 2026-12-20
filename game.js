@@ -10,7 +10,8 @@ const random=()=>crypto.randomBytes(18).toString('hex')
 const code=()=>crypto.randomBytes(3).toString('hex').toUpperCase()
 const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
 const hasProfile=p=>!!p.uid
-const person=p=>({id:p.id, name:p.name, look:p.look, registered:hasProfile(p)})
+const displayName=p=>p.hosted&&!p.uid?'Guest '+p.id.slice(-4):p.name
+const person=p=>({id:p.id, name:displayName(p), look:p.look, registered:hasProfile(p)})
 
 // Persist IDs, never objects from HTTP streams. Rebuild references for membership
 // and host checks each time a different server handles an action.
@@ -94,10 +95,10 @@ function createGame(accounts,state){
   }
   function snapshot(p){
     const r=p.room, run=r.run, task=run?.tasks[run.step]
-    return {hosted:p.hosted,me:{...person(p),coins:p.coins,earned:p.earned,owned:p.owned},code:r.id,
+    return {hosted:p.hosted,me:{...person(p),coins:p.coins,earned:p.earned,owned:p.owned,listed:!!p.listed},code:r.id,
       members:r.members.map(person), game:r.game,level:r.level,chat:r.messages,
       requests:p===r.members[0]?[...r.pending].map(person):[],
-      invites:[...p.invites].map(t=>({code:t.id,host:t.members[0].name})),
+      invites:[...p.invites].map(t=>({code:t.id,host:displayName(t.members[0])})),
       waiting:[...p.requests].map(t=>t.id),
       run:run&&{id:run.id,step:run.step,colors:run.colors,parts:run.tasks.map(t=>t.part),
         completedBy:run.by, reward:run.rewards[p.id],task:task&&{
@@ -145,6 +146,7 @@ function createGame(accounts,state){
   }
   function applyUser(p,u){
     p.uid=u.id;p.name=u.name;p.coins=u.coins;p.earned=u.earned;p.owned=u.owned;p.look=JSON.parse(u.look)
+    p.listed=!!u.listed
   }
   function save(p){
     accounts.save(p,checkpoint(p))
@@ -226,7 +228,7 @@ function createGame(accounts,state){
         p=await auth(p,b,ip);break
       case 'logout':
         exit(p);createRoom(p)
-        Object.assign(p,{uid:null,name:'Guest',look:[0,0,0],coins:0,earned:0,owned:0,builds:[]})
+        Object.assign(p,{uid:null,name:'Guest',look:[0,0,0],coins:0,earned:0,owned:0,builds:[],listed:false})
         break
       case 'look':
         check(Array.isArray(b.look)&&b.look.length===3&&valid(b.look[0],5)&&valid(b.look[1],5)&&valid(b.look[2],8),'Invalid look.')
@@ -244,6 +246,11 @@ function createGame(accounts,state){
       }
       case 'library':return {builds:p.uid?await accounts.library(p.uid):p.builds}
       case 'ranks':return {leaders:await accounts.ranks()}
+      case 'ranking':
+        check(hosted&&p.uid&&typeof b.listed==='boolean','Log in to change leaderboard visibility.')
+        p.listed=b.listed
+        save(p)
+        break
       case 'request':{
         throttle(p.id+'/join',10,60000)
         const to=rooms.get(id)
@@ -300,7 +307,7 @@ function createGame(accounts,state){
         const message=String(b.text||'').trim().replace(/\s+/g,' ')
         check(message.length>0&&message.length<=220,'Messages can have up to 220 characters.')
         check(!/(https?:|www\.|@|(?:\d[\s.-]*){7})/i.test(message),'Keep links and contact details out of room chat.')
-        r.messages.push({id:p.id,name:p.name,text:message,at:Date.now()})
+        r.messages.push({id:p.id,name:displayName(p),text:message,at:Date.now()})
         if(r.messages.length>50)r.messages.shift()
         break
       }
