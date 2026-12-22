@@ -1,0 +1,183 @@
+'use strict'
+const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(action,html,cls='',label='',attrs='')=>`<button type="button" data-action="${action}" class="${cls}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''} ${attrs}>${html}</button>`
+const selectOptions=(list,i)=>list.map((v,n)=>`<option value="${n}" ${i===n?'selected':''}>${v}</option>`).join('')
+const menu=[
+  ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['settings','Settings','gear']
+]
+const money=n=>`${art('coin',21)} ${n.toLocaleString('en-IN')}`
+const localKey='studyverse.frontend.v1'
+function initialProfile(){return {points:1240,earned:1240,shirt:3,books:[],events:[],stats:{},name:'Vidya',motion:true}}
+let profile=initialProfile()
+try{Object.assign(profile,JSON.parse(localStorage.getItem(localKey)||'{}'))}catch{}
+learners[3]=profile.name
+const fullName=()=>profile.name==='Vidya'?'Vidya Chauhan':esc(profile.name)
+const avatar=i=>`<span class="avatar av${i}">${student(i)}</span>`
+const logo=()=>btn('go:home',`${art('logo',39)}StudyVerse`,'brand','StudyVerse home')
+let toastTimer,cleanup=()=>{},route='home',dailyTab=0
+function toast(text){
+  $('notice').textContent=text
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>$('notice').textContent='',3300)
+}
+function save(){
+  try{localStorage.setItem(localKey,JSON.stringify(profile))}catch{toast('This browser can only keep progress until you close the page.')}
+}
+function award(label,value,topic){
+  profile.points+=value
+  profile.earned+=Math.max(0,value)
+  profile.events.unshift({label,value,at:Date.now()})
+  profile.events=profile.events.slice(0,40)
+  if(topic!==undefined){
+    const record=profile.stats[topic]??={attempts:0,wins:0}
+    record.attempts++
+    if(value>0)record.wins++
+  }
+  save()
+}
+function popup(title,html){
+  modal.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2>${btn('close',icon('close'),'square','Close')}</div>${html}`
+  if(!modal.open)modal.showModal()
+}
+function go(key){
+  modal.close()
+  if(location.hash==='#'+key)render()
+  else location.hash=key
+}
+function demo(){return '<span class="demo">Local demo</span>'}
+function shell(body){
+  const side=`<aside id="sidebar">${logo()}<nav aria-label="StudyVerse">${menu.map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
+    ${btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser')}</aside>`
+  const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
+  <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StudyVerse"><div id="results" hidden></div></form>
+  <div class="tools">${demo()}${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
+  app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${body}</main></div>`
+}
+function levelProgress(){return 760+profile.earned-1240}
+function level(){return 5+Math.floor(levelProgress()/2000)}
+function levelBar(){
+  const points=levelProgress()%2000
+  return `<div class="row"><small>Level ${level()} · Learner</small><small>${points.toLocaleString()} / 2,000</small></div><progress max="2000" value="${points}" aria-label="Level progress"></progress>`
+}
+const shortcuts=[
+  ['team','Live Multiplayer','Join a room and play with friends','Join Now','go:room-0-0','purple'],
+  ['pad','Solo Play','Play alone and beat your best score','Start Now','go:games','blue'],
+  ['bot','AI Tutor','Get explanations and practice questions','Chat with AI','go:tutor','green'],
+  ['prize','E-Books','Unlock study guides with your points','Browse','go:books','orange'],
+  ['daily','Daily Challenge','Try a new challenge every day','Play Now','go:solo-4','rose']
+]
+const subjectList=[['Mathematics',1,1],['Physics',2,2],['Chemistry',2,7],['Biology',3,3],['English',1,8],['Geography',4,10],['Computer Science',0,0],['Python',0,6]]
+const exams=[['JEE',2,2],['NEET',3,3],['UPSC',4,4],['SSC',4,11],['Railway',4,10],['Banking',4,11]]
+function home(){
+  const chips=(list)=>list.map(([label,h,t],i)=>btn(`go:room-${h}-${t}`,label,'chip chip'+i)).join('')
+  return `<div class="heroRow"><section class="hero"><div><h1>Hello, ${esc(profile.name)}! <span class="wave">👋</span></h1>
+    <h3>Learn. Play. Grow Together!</h3><p>Play games and earn rewards.</p>
+    ${btn('go:campus',icon('map',18)+'Explore Campus'+icon('arrow',17),'primary')}</div></section>
+    <section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section></div>
+    <div class="shortcutGrid">${shortcuts.map(([img,title,desc,label,action,cls])=>`<section class="shortcut ${cls}">${art(img,54)}<h3>${title}</h3><p>${desc}</p>${btn(action,label,'primary')}</section>`).join('')}</div>
+    <div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
+    <section><h2>Popular Exams</h2><div class="chips examChips">${chips(exams)}${btn('go:rooms','More '+icon('arrow',14),'chip')}</div></section></div>
+    <div class="row sectionTitle"><h2>Explore Study Rooms</h2>${btn('go:rooms','View all '+icon('arrow',16),'link')}</div>
+    <div class="previews">${[1,2,3,0].map(i=>preview(i)).join('')}</div>`
+}
+function scenery(index){return `background-position:${index%2*100}% ${Math.floor(index/2)*50}%`}
+function preview(i){
+  return btn(`go:room-${i}-${halls[i][5][0]}`,`<div class="scenery" style="${scenery(i)}"></div><span>${icon(halls[i][3])}${halls[i][0]} ${icon('arrow',17)}</span>`,'preview')
+}
+function roomsPage(){
+  return `<div class="row wrap"><h1>Choose Your Room</h1>${btn('go:campus',icon('map')+'Walk around campus','primary')}</div>
+    <p class="sub">Select a stream or subject to start a four-seat study session.</p>
+    <div class="halls">${[1,2,3,4,0,5].map(i=>{
+      const [name,tag,desc,glyph,color]=halls[i]
+      return btn(`go:room-${i}-${halls[i][5][0]}`,`<span style="color:${color}">${icon(glyph,29)}${name}</span><b>${tag}</b><small>${desc}</small>`,'hall','',`style="--color:${color}"`)
+    }).join('')}</div>
+    <h2 class="sectionTitle">Popular Subjects</h2><div class="subjects">${subjectList.map(([name,h,t],i)=>btn(`go:room-${h}-${t}`,`<span class="symbol chip${i}">${['√x','⚡','H₂','DNA','Aa','◎','&lt;/&gt;','Py'][i]}</span>${name}`,'subject')).join('')}</div>
+    <h2 class="sectionTitle">Recommended for You</h2><div class="previews">${[2,3,4,0].map(preview).join('')}</div>
+    <div class="panel simple row wrap"><div><h3>Study together on this device</h3><p>Use four buzzers with friends or practise with scripted classmates.</p></div>${btn('go:room-0-0','Open game room '+icon('arrow',17),'primary')}</div>`
+}
+function settingsPage(){
+  return `<h1>Settings</h1><section class="panel simple"><h2>My avatar</h2>
+  <form id="prefs"><div class="userPreview">${avatar(3)}<label>First name<input name="nickname" value="${esc(profile.name)}" pattern="[a-zA-Z]{2,14}" minlength="2" maxlength="14" required></label></div>
+  <fieldset><legend>Outfit colour</legend>${clothes.map((c,i)=>`<label class="swatch" style="--shade:${c}"><input type="radio" name="shirt" value="${i}" ${profile.shirt===i?'checked':''} aria-label="${['Blue','Pink','Teal','Golden','Purple','Red'][i]}"><span></span></label>`).join('')}</fieldset>
+  <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
+  <button class="primary">Save changes</button></form></section>
+  <section class="panel simple"><h2>About this demo</h2><p>Points, books and preferences stay in this browser. Four players can share a keyboard. Peer replies and tutor explanations are scripted examples.</p>
+  <div class="row wrap"><a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
+}
+function search(q){
+  const items=[...menu,...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
+  return items.filter(([,name])=>name.toLowerCase().includes(q.trim().toLowerCase())).slice(0,7)
+}
+function render(){
+  cleanup();cleanup=()=>{}
+  modal.close()
+  app.classList.remove('expanded')
+  document.documentElement.classList.toggle('still',!profile.motion)
+  const [key,a,b]=location.hash.slice(1).split('-')
+  route=key||'home'
+  const views={home,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
+  document.title=`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
+  if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
+  else if(route==='solo'&&(/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))))cleanup=solo(+a,Array.isArray(topics[b])?+b:null)
+  else{
+    if(!Object.hasOwn(views,route))route='home'
+    shell(views[route]())
+    if(route==='campus')cleanup=walk()
+    if(route==='tutor')initTutor()
+    if(route==='books')localLibrary()
+  }
+  window.scrollTo(0,0)
+  $('content')?.focus({preventScroll:true})
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='search'){
+    const q=e.target.value
+    $('results').hidden=!q.trim()
+    $('results').innerHTML=search(q).map(([id,name,glyph])=>btn('go:'+id,icon(glyph)+name)).join('')||'<p>No matching topics.</p>'
+  }
+  if(e.target.name==='shirt'){
+    const prev=profile.shirt
+    profile.shirt=+e.target.value
+    document.querySelector('.userPreview .avatar').outerHTML=avatar(3)
+    profile.shirt=prev
+  }
+})
+document.addEventListener('submit',e=>{
+  if(e.target.id==='prefs'){
+    e.preventDefault()
+    const data=new FormData(e.target)
+    profile.name=learners[3]=data.get('nickname')
+    profile.shirt=Number(data.get('shirt'))
+    profile.motion=data.has('motion')
+    save();render();toast('Your avatar has been saved on this device.')
+  }
+  if(e.target.id==='searchForm'){
+    e.preventDefault()
+    if($('search').value.trim())$('results').querySelector('button')?.click()
+  }
+})
+document.addEventListener('click',e=>{
+  if(e.target.closest('.skip')){e.preventDefault();$('content').focus();return}
+  if(!e.target.closest('#searchForm')&&$('results'))$('results').hidden=true
+  const button=e.target.closest('[data-action]')
+  if(!button)return
+  const [action,key]=button.dataset.action.split(':')
+  switch(action){
+    case 'go':go(key);break
+    case 'close':modal.close();break
+    case 'resetDemo':popup('Reset local demo?',`<p>This clears this browser’s demo purchases, points, preferences and progress. The original accounts and study files stay untouched.</p>${btn('resetConfirmed','Reset this demo','primary')} ${btn('close','Cancel','soft')}`);break
+    case 'resetConfirmed':profile=initialProfile();learners[3]=profile.name;save();render();toast('Demo profile reset.');break
+    case 'menu':app.classList.toggle('expanded');break
+    case 'alerts':popup('Notifications',`<p>Today’s challenge is ready. Solve three questions to collect points.</p>${btn('go:solo-4','Play daily challenge','primary')}`);break
+    default:pageAction(action,key)
+  }
+})
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('results'))$('results').hidden=true
+    app.classList.remove('expanded')
+  }
+})
+window.addEventListener('hashchange',render)
+render()

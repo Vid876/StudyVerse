@@ -37,8 +37,9 @@ const {sessions,action,throttle,createSession,emit,expire}=createGame({
   ranks:()=>sql('SELECT name,earned,look FROM users WHERE earned>0 ORDER BY earned DESC,id LIMIT 10')
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
-const assets=['index.html','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json']
-const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
+const assets=['index.html','classic.html','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
+  ...['hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")

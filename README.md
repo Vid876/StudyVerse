@@ -1,6 +1,8 @@
 # StudyVerse
 
-[Play StudyVerse online](https://studyverse-self.vercel.app) for cloud saves and rooms of up to five players. The separate local edition runs with Node.js and a browser without any package installation.
+[Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [open the four-player buzzer room](https://studyverse-self.vercel.app/#room-0-0). The [campus demo](campus/DEMO.md) includes six animated study rooms and a browser-only profile. Players share one device. Chat is for discussion and each player has a red buzzer to claim a turn.
+
+[Open StudyVerse Classic](https://studyverse-self.vercel.app/classic.html) for existing accounts, cloud saves and rooms of up to five players. It is also available from campus Settings. The instructions below cover Classic and its separate local edition.
 
 ## Start locally
 
@@ -28,7 +30,7 @@ For a trusted, isolated local demo on multiple devices, a host can explicitly bi
 
 - Local accounts, avatar choices, coins and projects are stored in `data/studyverse.db`. Live rooms and browser sessions end on a server restart. The data folder is excluded from Git.
 - The Library ships with five sample lessons in `lessons.json`. To customise it, copy that file to `materials/catalog.json` if you do not already have a local catalog. Add PDFs to `materials` and entries with title, level, tag, file and pages to the local catalog. The entire `materials` directory stays on this computer and is excluded from Git.
-- Run `node --test test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
+- Run `node --test test.js campus.test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
 
 ## Optional private GitHub sync
 
@@ -44,11 +46,11 @@ To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyver
 
 Online scores are private by default. Use **Rewards → Leaderboard → Join leaderboard** to show your nickname, avatar and total earnings in the public top ten. **Hide my score** reverses this.
 
-[Open StudyVerse on Vercel](https://studyverse-self.vercel.app). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
+[Open StudyVerse Classic on Vercel](https://studyverse-self.vercel.app/classic.html). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
 
 If GitHub shows a successful push but Vercel blocks a deployment, check that the commit author matches the GitHub account connected to Vercel. This checkout uses the account’s GitHub noreply address through repository-local Git configuration.
 
-- `node tools/site.js` assembles the website in `dist/`. It includes only browser code, the six generated interior photos and five sample lessons. Vercel also runs the session handler under `api/`. No local credentials, study documents, or SQLite database are included.
+- `node tools/site.js` assembles both pages, their browser assets, campus artwork, six interior photos and five sample lessons in `dist/`. Vercel also runs the session handler under `api/`. No local credentials, study documents, or SQLite database are included.
 - Sign up once on the website. Sign in with the same nickname and password on another device to continue a solo build or take over your seat in an active team. Only one session plays for an account at a time. Old browser demo profiles and local SQLite accounts stay separate. No local passwords, balances or PDFs are imported.
 - Friends open the same site on their own devices. Use **Team → Invite friends**, then **Join → Request to join** on each friend's device. The host accepts each request. The room updates about every two seconds during team play. The host role passes to the next player on exit. A player who stops connecting for five minutes may lose a team seat. Idle solo sessions expire after 30 minutes. Logging out of a team leaves it.
 - Vercel provides the production-only Neon connection string through `DATABASE_URL`. Never put this value in the browser or the repository. The server uses PostgreSQL over HTTPS without a package install. The first request creates account, build history and active game tables in the connected database. An unavailable database returns an error so players can retry.

@@ -9,6 +9,10 @@ function publish(file,name=file){
   fs.mkdirSync(path.dirname(dest),{recursive:true})
   fs.copyFileSync(path.join(root,file),dest)
 }
-for(const name of ['index.html','style.css','app.js','room.js','build.js','icons.js'])publish(name)
+// The campus is the landing page. Classic keeps its existing API and cloud saves.
+for(const name of ['index.html','classic.html','style.css','app.js','room.js','build.js','icons.js'])publish(name)
+for(const file of ['hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','walk.js','pages.js']){
+  publish('campus/'+file)
+}
 for(const room of ['game','library','study','lounge','cafe','bedroom'])publish('scenes/'+room+'.jpg')
 publish('lessons.json','materials/catalog.json')
