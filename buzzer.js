@@ -22,7 +22,7 @@ function resolve(d,seat,now){
   d.winner=seat
   d.owner=null
   d.elapsed=now-d.started
-  if(seat!==null)d.scores[seat]+=20
+  if(seat!==null)d.scores[seat]+=d.rules?.points??20
 }
 function release(d,reason,now){
   d.owner=null
@@ -94,7 +94,7 @@ function act(room,p,b,check,random){
     check(!d.used.includes(seat),'You already tried this question.')
     d.owner=seat
     d.used.push(seat)
-    d.turnEnd=Math.min(now+8000,d.deadline)
+    d.turnEnd=Math.min(now+(d.rules?.seconds??8)*1000,d.deadline)
   }else{
     check(d.owner===seat,'It is not your turn.')
     check(Number.isInteger(b.choice)&&b.choice>=0&&b.choice<4,'Choose A, B, C or D.')
@@ -108,7 +108,7 @@ function view(d,p){
   if(!d)return null
   const {hall,topic,seats,scores,phase,id,step,used,owner,task,winner,reason}=d
   const seat=seats.indexOf(p.id)
-  const info={hall,topic,seats,scores,seat,phase}
+  const info={hall,topic,seats,scores,seat,phase,points:d.rules?.points??20,seconds:d.rules?.seconds??8}
   if(phase==='lobby'||phase==='finished')return info
   Object.assign(info,{id,step,text:task.text,code:task.code})
   if(phase==='playing'){

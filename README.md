@@ -1,8 +1,10 @@
 # StudyVerse
 
+Students register before entering the campus. Returning users sign in by email or username. Existing Classic users can complete their profile through Settings. See the [owner guide](OPERATIONS.md) for the protected dashboard, game rules, plans, receipts, blog, password recovery and capacity testing. The [English implementation brief](STUDYVERSE-BACKEND-PROMPT.md) lists the product goals and release criteria.
+
 [Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [play online](https://studyverse-self.vercel.app/#live-0-0). Sign in with a separate StudyVerse account on each device. Choose **Create room**, share the six-character code and accept requests from up to three friends. The host starts the round. Each player can press only their own buzzer. The server gives the first successful claimant up to eight seconds to answer and awards 20 round points for a correct answer. Chat is for discussion only.
 
-The [practice demo](campus/DEMO.md) includes six animated study rooms and a browser-only profile. Practice uses seat 4 against three scripted players. Online room scores are separate from demo progress and Classic balances.
+The [practice demo](campus/DEMO.md) includes six animated study rooms. Avatar preferences follow the account. Practice uses seat 4 against three scripted players. Online room scores are separate from device-local practice progress and Classic balances.
 
 [Open StudyVerse Classic](https://studyverse-self.vercel.app/classic.html) for existing accounts, cloud saves and rooms of up to five players. It is also available from campus Settings. The instructions below cover Classic and its separate local edition.
 
@@ -14,7 +16,7 @@ Alternatively, run `node server.js` from this folder and open the same link. The
 
 ## Learn and play
 
-- Play Bridge Builder or Code Rover as a guest. A new account can keep guest progress from the current session. Log in to an existing account to use its own saved progress.
+- After signing in, open Classic to play Bridge Builder or Code Rover and resume saved progress.
 - Use a nickname and a unique password. After signup or login, choose what to do in **Rooms**. Open **Avatar** to choose hair, skin tone and an outfit.
 - The Library and Study Room are private. Pick a book, or start a focus timer at your desk. The Lounge, Café and Bedroom have break timers.
 - Pick **Class 6–8**, **Class 9–12** or **College**. Answer three questions and choose colours for each part. Drag the model to rotate it. **My builds** reopens saved projects.
@@ -32,7 +34,7 @@ For a trusted, isolated local demo on multiple devices, a host can explicitly bi
 
 - Local accounts, avatar choices, coins and projects are stored in `data/studyverse.db`. Live rooms and browser sessions end on a server restart. The data folder is excluded from Git.
 - The Library ships with five sample lessons in `lessons.json`. To customise it, copy that file to `materials/catalog.json` if you do not already have a local catalog. Add PDFs to `materials` and entries with title, level, tag, file and pages to the local catalog. The entire `materials` directory stays on this computer and is excluded from Git.
-- Run `node --test test.js campus.test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
+- Run `node --test test.js campus.test.js school.test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
 
 ## Optional private GitHub sync
 

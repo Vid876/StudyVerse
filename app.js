@@ -49,6 +49,10 @@ function api(action,fields={}){
     const res=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,...fields}),signal:AbortSignal.timeout(25000)})
     const result=await res.json()
+    if(action==='logout'||result.error==='Sign in to continue.'){
+      location.replace('/#login')
+      throw Error('Sign in to continue.')
+    }
     if(!res.ok)throw Error(result.error||'Could not reach StudyVerse.')
     if(result.me&&JSON.stringify(result)!==JSON.stringify(state)){
       const expired=state?.me.registered&&!result.me.registered&&action==='hello'

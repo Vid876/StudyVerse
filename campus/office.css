@@ -1,0 +1,115 @@
+.gate{display:grid;grid-template-columns:42% 58%;min-height:100dvh;background:white}
+.welcome{background:radial-gradient(ellipse at 90% 62%,#4348ae,#162855 55%,#091935);color:white;display:flex;flex-direction:column;gap:clamp(22px,5vh,64px);padding:clamp(22px,4vw,76px);justify-content:center}
+.welcome .brand{justify-content:flex-start}
+.welcome h1{font-size:clamp(32px,3.35vw,64px);line-height:1.13;margin:12px 0 20px;letter-spacing:-1.5px}
+.welcome p,.welcome small{color:#dbe3ff}
+.welcome small,.ownerSide small,.officeMain header small{font-size:12px;letter-spacing:1.4px;font-weight:700}
+.welcome a{color:white;text-decoration:none;font-weight:650}
+.gateArt{background:#c8defa url(hero.png) 85% center/cover;aspect-ratio:2/1;border-radius:24px;box-shadow:0 15px 32px #060f3336}
+.gateMain{display:grid;place-items:center;padding:32px clamp(24px,5vw,100px);background:linear-gradient(150deg,#fff,#f6f8ff)}
+.gateForm{width:min(615px,100%);min-width:0}
+.gateForm h2{font-size:clamp(27px,2.7vw,43px);letter-spacing:-1.3px}
+.gateForm p{margin:10px 0 26px}
+.gateForm a,.blogLink{font-weight:650;text-decoration:none}
+.gateForm a:hover,.blogLink:hover,.welcome a:hover{text-decoration:underline}
+.entryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.entryGrid>*{min-width:0}
+.gateForm input:not([type=checkbox]),.entryGrid input,.entryGrid select{background:white;min-height:45px;font-size:15px}
+.gateForm label small{color:var(--muted);font-weight:400}
+.gateForm .wide,.permission,#entryAlert{grid-column:1/-1}
+.gateForm .primary{min-height:48px;font-size:16px}
+.gateForm .permission,.permission{display:flex;align-items:flex-start;gap:10px;font-weight:500;color:#405174}
+.permission input{width:17px;height:17px;flex:none;margin:2px 0}
+.gateForm .forgotLink{text-align:right;font-size:14px}
+.gateSwitch{text-align:center;margin:21px auto 0}
+.quickLogin{display:none;white-space:nowrap}
+#entryAlert,#claimAlert{color:#a82948;font-size:14px}
+#entryAlert:empty,#claimAlert:empty{display:none}
+.announcement{padding:12px 18px;border-radius:12px;background:#e9e4ff;color:#47309e;margin:0 0 20px;overflow-wrap:anywhere}
+.adminEntry{display:grid;grid-template-columns:1fr;place-items:center;background:#0d1d43 url(quad.png) center/cover;padding:18px}
+.adminEntry>section{width:min(460px,100%);padding:30px}
+.office{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100dvh;background:#f4f6fd}
+.ownerSide{padding:30px 15px;background:linear-gradient(#0e2146,#08172e);color:#dce8ff}
+.ownerSide .brand{justify-content:start;margin:0 10px 40px}
+.ownerSide small{display:block;color:#94adde;margin:12px}
+.ownerSide nav{display:grid;gap:5px;margin-bottom:30px}
+.ownerSide nav button,.backCampus{justify-content:flex-start;padding:13px;gap:12px;border-radius:10px}
+.ownerSide nav button:hover,.backCampus:hover{background:#ffffff10}
+.ownerSide .selected{background:linear-gradient(120deg,#6045ee,#3953ee);color:white}
+.officeMain{padding:clamp(18px,3vw,50px);width:100%;max-width:1680px;margin:auto;align-self:start;margin-block:0;min-width:0}
+.officeMain>header{margin-bottom:28px}
+.officeMain header small{color:#5e6894;letter-spacing:.5px}
+.officeMain h1{margin-top:5px}
+.officeMain header .row{flex-wrap:wrap}
+.officeMain .block,.figures,.officeGrid{margin-bottom:22px}
+.officeMain .block{min-width:0}
+.officeMain .block h2{font-size:19px}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:15px}
+.figure{border-top:3px solid #6457e6}
+.figure:nth-child(2){border-top-color:#2d91ef}
+.figure:nth-child(3){border-top-color:#eda62b}
+.figure:nth-child(4){border-top-color:#0bb499}
+.figure strong{display:block;font-size:clamp(21px,2vw,34px);margin:8px 0;overflow-wrap:anywhere}
+.figure small{font-size:14px;font-weight:600;color:#405179}
+.figure p,.officeMain .block p{font-size:14px}
+.officeGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(275px,1fr);gap:20px}
+.officeGrid .block{margin:0}
+.barChart{height:173px;display:flex;justify-content:space-between;margin-top:25px}
+.barDay{display:grid;grid-template-rows:1fr auto;text-align:center;flex:1;gap:7px}
+.barDay small{font-size:12px;color:var(--muted)}
+.dayBars{position:relative;display:flex;align-items:end;justify-content:center;gap:4px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,#f4f6fb 0 1px,transparent 1px 35px)}
+.dayBars b{display:block;width:25%;min-height:2px;border-radius:5px 5px 0 0;background:#7252e5;position:relative}
+.dayBars i{font-style:normal;font-size:11px;position:absolute;left:50%;transform:translateX(-50%);bottom:100%}
+.legend{display:flex;gap:20px;font-size:12px;color:var(--muted)}
+.legend span:before{content:'';display:inline-block;margin-right:6px;width:10px;height:10px;border-radius:50%;background:#7252e5}
+.legend span+span:before,.dayBars b+b{background:#0cb59a}
+.services{display:grid;grid-template-columns:1fr minmax(0,1.2fr);gap:16px 10px;margin:24px 0}
+.services dt{color:var(--muted)}
+.services dd{font-weight:650;margin:0;text-align:right;overflow-wrap:anywhere}
+.scrollWrap{overflow-x:auto;margin:12px 0}
+.scrollWrap table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+.scrollWrap td,.scrollWrap th{padding:13px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.scrollWrap th{background:#f5f7ff;color:#50648b;font-size:13px}
+.office .soft,.office .primary{padding:9px 14px;min-height:36px}
+.finder{max-width:600px}
+.finder input{flex:1}
+.noData{padding:24px 0}
+.bookChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px}
+#post textarea{font:inherit;border:1px solid #dbe1f0;border-radius:9px;padding:10px;display:block;width:100%;margin-top:6px;resize:vertical}
+#payment{margin-top:18px}
+@media(max-width:1050px){
+ .officeGrid{grid-template-columns:1fr}
+ .office{grid-template-columns:180px minmax(0,1fr)}
+ .ownerSide .brand{font-size:19px;margin-inline:0}
+ .gate{grid-template-columns:36% 64%}
+ .welcome,.gateMain{padding:26px}
+}
+@media(max-width:760px){
+ .office,.gate:not(.adminEntry){display:block}
+ .ownerSide{padding:13px}
+ .ownerSide .brand{margin:0 0 12px}
+ .ownerSide small{display:none}
+ .ownerSide nav{display:flex;overflow:auto;white-space:nowrap;margin:0}
+ .backCampus{position:absolute;right:8px;top:10px}
+ .welcome{padding:18px 22px;min-height:95px;gap:8px;position:relative}
+ .welcome .brand{font-size:21px}
+ .welcome h1{font-size:18px;margin:0;letter-spacing:0}
+ .quickLogin{display:block}
+ .welcome h1{font-size:16px}
+ .welcome h1 br{display:none}
+ .ownerSide nav{scrollbar-width:thin}
+ .welcome small,.welcome p,.gateArt,.blogLink{display:none}
+ .welcome a{position:absolute;right:14px;top:32px;font-size:12px}
+ .welcome svg{width:30px}
+ .gateMain{padding:25px 20px}
+ .gateForm p{font-size:14px;margin:7px 0 18px}
+ .entryGrid{gap:9px 12px}
+ .gateForm .permission{font-size:13px}
+ .gateForm input:not([type=checkbox]),.entryGrid input,.entryGrid select{padding:9px;font-size:16px}
+ .figures{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .figure{padding:13px}
+ .figure p,.figure small{font-size:12px}
+ .barDay small{font-size:10px}
+ .gateForm .entryGrid label:nth-child(1),.gateForm .entryGrid label:nth-child(2),.gateForm .entryGrid label:nth-child(6){grid-column:span 2}
+}
+@media(max-width:410px){.entryGrid{display:flex;flex-direction:column;gap:7px}.gateForm .entryGrid label small{font-size:11px}.gateForm .entryGrid label input{margin:4px 0 6px}}

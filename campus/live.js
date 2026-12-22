@@ -25,28 +25,13 @@ function onlineDesk(h,t){
     const key=JSON.stringify([me.id,me.registered,state.waiting,state.run?.id,state.members.map(m=>m.id)])
     if(layout===key)return
     layout=key
-    let form
-    if(!me.registered){
-      form=`<h1>Play online</h1><p>One account, one buzzer. Sign in with your StudyVerse Classic account or create one.</p>
-        <form id="onlineAuth" class="stack">
-          <label>Username<input name="name" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,18}" maxlength="18" placeholder="3–18 letters, digits or underscores"></label>
-          <label>Password<input type="password" name="password" required minlength="8" maxlength="100" autocomplete="current-password" placeholder="At least 8 characters"></label>
-          <div class="row wrap"><button class="primary" value="login">Sign in</button><button class="soft" value="register">Create account</button></div>
-        </form>`
-    }else{
-      const canOpen=!state.run&&host()&&state.members.length<=4&&state.members.every(p=>p.registered)
-      form=`<div class="row"><h1>Hi, ${esc(me.name)}</h1>${control('Sign out','logout','link')}</div>`
-      if(state.waiting.length)form+=state.waiting.map(code=>`<div class="stack"><h3>Request sent · ${code}</h3><p>Waiting for the host to let you in…</p>${control('Cancel request','cancel','soft',code)}</div>`).join('')
-      else if(state.run)form+='<p>Finish your current build in <a href="classic.html">StudyVerse Classic</a> to open a buzzer room.</p>'
-      else{
-        if(canOpen)form+=`<form class="stack" id="createRoom"><label>Host a buzzer room<select name="topic">
-          ${halls.flatMap((hall,j)=>hall[5].map(i=>`<option value="${j}-${i}" ${j===h&&i===t?'selected':''}>${hall[0]} · ${topics[i][0]}</option>`)).join('')}</select></label>
-          <button class="primary">${icon('users',18)}Create room</button></form>`
-        if(state.members.length===1)form+=`<form id="joinRoom"><label>Have a room code?<input name="room" placeholder="6-character code" pattern="[0-9A-Fa-f]{6}" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
-          <button class="soft">Request to join</button></form>`
-        else form+=`<p>You’re already on a Classic team. The host can start with up to four signed-in players.</p>${control('Leave team','leave','soft')}`
-      }
-    }
+    let form=`<div class="row"><h1>Hi, ${esc(me.name)}</h1>${control('Sign out','logout','link')}</div>`
+    if(state.waiting.length)form+=state.waiting.map(code=>`<div class="stack"><h3>Request sent · ${code}</h3><p>Waiting for the host to let you in…</p>${control('Cancel request','cancel','soft',code)}</div>`).join('')
+    else form+=`<form class="stack" id="createRoom"><label>Host a buzzer room<select name="topic">
+        ${halls.flatMap((hall,j)=>hall[5].map(i=>`<option value="${j}-${i}" ${j===h&&i===t?'selected':''}>${hall[0]} · ${topics[i][0]}</option>`)).join('')}</select></label>
+        <button class="primary">${icon('users',18)}Create room</button></form>
+      <form id="joinRoom"><label>Have a room code?<input name="room" placeholder="6-character code" pattern="[0-9A-Fa-f]{6}" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+        <button class="soft">Request to join</button></form>`
     app.innerHTML=lobby(`${form}<div id="joinError" role="alert"></div><small>${state.hosted?'Online accounts':'Local server accounts'} · Use a separate login on each device.</small>`)
   }
   function room(){
@@ -74,14 +59,14 @@ function onlineDesk(h,t){
       </aside></div></main>`
   }
   function paintSeats(){
-    const key=desk.seats.join()
+    const key=JSON.stringify(state.members)
     if(seating!==key){
       seating=key
       $('liveSeats').innerHTML=desk.seats.map((id,i)=>{
         const mine=i===desk.seat
         return `<div id="seat${i}" class="seat seat${i} ${mine?'mine':''} ${id?'':'empty'}" style="--suit:${clothes[i]}">
           <div class="bubble" hidden></div>
-          ${id?`<div class="actor">${student(i,'seat')}</div>`:''}
+          ${id?`<div class="actor">${student(i,'seat',member(i)?.shirt)}</div>`:''}
           <span class="nameTag"><b>${id?(mine?'You':name(i)):'Open'}</b><span>${id?art('coin',14):''}<b id="pts${i}"></b></span></span>
           <button disabled class="buzzer" ${mine?'data-live="buzz"':''} aria-label="Red buzzer for ${id?name(i):'open seat'}, key ${i+1}">${i+1}</button></div>`
       }).join('')
@@ -145,7 +130,7 @@ function onlineDesk(h,t){
       const winners=d.scores.map((pts,i)=>pts===best&&member(i)?name(i):'').filter(Boolean)
       centre.textContent=`Your seat · ${number}`
       const title=d.phase==='lobby'?`Room code · ${state.code}`:!best?'No winner this round':winners.join(' & ')+(winners.length===1?' wins!':' tie!')
-      const text=d.phase==='lobby'?'Share the code with friends. Each player gets one buzzer and 8 seconds to answer.':d.seats.map((id,i)=>id?`${name(i)} +${d.scores[i]}`:'').filter(Boolean).join(' · ')
+      const text=d.phase==='lobby'?`Share the code with friends. Each player gets one buzzer and ${d.seconds} seconds to answer.`:d.seats.map((id,i)=>id?`${name(i)} +${d.scores[i]}`:'').filter(Boolean).join(' · ')
       screen.innerHTML=`<div class="brief"><div><small>${state.members.length} / 4 PLAYERS · ${host()?'HOST':'SEAT '+number}</small><h2>${title}</h2><p>${text}</p></div>
         <div class="resultActions">${host()?(state.members.length>1?control(d.phase==='lobby'?'Start round':'Play again','deskStart'):'<span>Waiting for a player…</span>'):'<span>Waiting for host…</span>'}
         ${control('Copy room code','copy','nightBack')}</div></div>`
@@ -155,7 +140,7 @@ function onlineDesk(h,t){
     if(preparing){
       centre.textContent='Get ready'
       screen.innerHTML=`<div class="brief" role="status"><div><small>${count}</small><h2>Get ready · Buzzer ${number}</h2>
-        <p>Wait for the question, then buzz in. The first player gets up to 8 seconds to answer.</p></div>
+        <p>Wait for the question, then buzz in. The first player gets up to ${d.seconds} seconds to answer.</p></div>
         <strong class="startCount" id="startCount">${countdown()}</strong></div>`
       if(!app.querySelector('#sendMsg :focus'))screen.scrollIntoView({block:'nearest'})
       return
@@ -164,7 +149,7 @@ function onlineDesk(h,t){
       const won=d.winner!==null
       centre.textContent=won?'Correct answer!':'Review'
       screen.innerHTML=`<div class="brief result"><div role="status"><small>${count}</small>
-        <h2>${won?(d.winner===d.seat?'You win':name(d.winner)+' wins')+'! +20 points · '+(d.elapsed/1000).toFixed(1)+'s':'No correct answer'}</h2>
+        <h2>${won?(d.winner===d.seat?'You win':name(d.winner)+' wins')+'! +'+d.points+' points · '+(d.elapsed/1000).toFixed(1)+'s':'No correct answer'}</h2>
         <p><strong>${d.letter} · ${esc(d.answer)}</strong> — ${esc(d.why)}</p></div>
         <div class="resultActions">${host()?control(d.step===2?'Show winner':'Next question','deskNext'):'Waiting for host…'}
         ${control('Explain in chat','explain','nightBack')}</div></div>`
@@ -241,7 +226,8 @@ function onlineDesk(h,t){
     if(busy||closed)return
     const poll=action==='hello',seq=++epoch
     clearTimeout(pollTimer)
-    const data={action,...fields}
+    if(action==='logout')return logoutStudy().catch(e=>toast(e.message))
+    const data={action:'portal',op:'room',command:action,...fields}
     if(desk)Object.assign(data,{room:state.code,seat:desk.seat,question:desk.id,attempt:desk.used?.length})
     busy=!poll
     if(busy){
@@ -254,6 +240,7 @@ function onlineDesk(h,t){
       const next=await response.json()
       if(closed||seq!==epoch)return
       if(!response.ok){
+        if(next.error==='Sign in to continue.'){account=null;render();return}
         if(poll||response.status>=500)throw Error('Unavailable')
         message(next.error||'Try again.')
         retry=true
@@ -281,11 +268,9 @@ function onlineDesk(h,t){
   }
   function submit(e){
     const form=e.target
-    if(!['onlineAuth','joinRoom','createRoom','sendMsg'].includes(form.id))return
+    if(!['joinRoom','createRoom','sendMsg'].includes(form.id))return
     e.preventDefault()
-    if(form.id==='onlineAuth'){
-      send(e.submitter?.value||'login',{name:form.elements.name.value.trim(),password:form.elements.password.value})
-    }else if(form.id==='createRoom'){
+    if(form.id==='createRoom'){
       const [hall,topic]=form.elements.topic.value.split('-').map(Number)
       send('deskOpen',{hall,topic})
     }else if(form.id==='joinRoom')send('request',{id:form.elements.room.value.trim(),campus:true})

@@ -2,7 +2,7 @@
 
 // Neon SQL over HTTPS. The connection string comes only from Vercel's production
 // integration. No password, session token or SQL is exposed to the browser.
-function neon(connection){
+function neon(connection,raw=true){
   const url=new URL(connection)
   if(!['postgresql:','postgres:'].includes(url.protocol)||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(url.hostname)){
     throw Error('StudyVerse requires its Neon database.')
@@ -21,7 +21,11 @@ function neon(connection){
       const code=/^[A-Z0-9]{5}$/.test(result.code)?result.code:'HTTP'+response.status
       throw Object.assign(Error('Database request failed.'),{code})
     }
-    return result.rows
+    if(raw)return result.rows
+    return result.rows.map(row=>Object.fromEntries(result.fields.map((field,i)=>{
+      const value=row[i]
+      return [field.name,value!==null&&[20,21,23,1700].includes(+field.dataTypeID)?Number(value):value]
+    })))
   }
 }
 
@@ -51,11 +55,15 @@ const commitSQL=`WITH tick AS (
     WHERE singleton AND version=$1 RETURNING version
   ), changes AS (
     SELECT x.* FROM tick CROSS JOIN jsonb_to_recordset($4::jsonb) AS x(
-      id text,name text,salt text,verifier text,avatar jsonb,coins int,earned int,owned int,resume jsonb,listed boolean)
+      id text,name text,salt text,verifier text,avatar jsonb,coins int,earned int,owned int,resume jsonb,listed boolean,enrollment jsonb)
   ), created AS (
     INSERT INTO sv_accounts(id,name,salt,verifier,avatar,coins,earned,owned,resume)
     SELECT id,name,salt,verifier,avatar,coins,earned,owned,resume FROM changes
     WHERE verifier IS NOT NULL RETURNING id
+  ), enrolled AS (
+    INSERT INTO sv_profiles(actor,email,details,joined)
+    SELECT id,enrollment->>'email',(enrollment->'details')::text,(enrollment->>'joined')::bigint
+    FROM changes WHERE verifier IS NOT NULL AND enrollment IS NOT NULL
   ), saved AS (
     UPDATE sv_accounts a SET avatar=c.avatar,coins=c.coins,earned=c.earned,owned=c.owned,resume=c.resume,listed=c.listed
     FROM changes c WHERE a.id=c.id AND c.verifier IS NULL RETURNING a.id
@@ -105,4 +113,4 @@ function postgres(connection){
     }
   }
 }
-module.exports={postgres}
+module.exports={postgres,neon}

@@ -99,11 +99,22 @@ function booksPage(){
     <p class="sub">Earn points and unlock short study guides. Redeemed books stay in this browser.</p>
     ${filters(cats,'filter',category)}
     <div class="bookGrid">${books.map(([title,cat,desc,cost,color],i)=>{
-      const owned=profile.books.includes(i)||cost===0
+      const owned=profile.books.includes(i)||cost===0||account.benefits.includes(i)&&account.premium>Date.now()
       if(category&&!(category===5?owned:cats[category]===cat))return ''
       return `<section class="panel bookCard"><div class="cover" style="--cover:${color}">${icon(i===4||i===5?'rover':'book',30)}</div><div><h3>${title}</h3><small>${desc}</small></div><b>${owned?'Unlocked':money(cost)}</b>${btn((owned?'read:':'redeem:')+i,owned?'Read':'Get Now','primary')}</section>`
     }).join('')||'<p>No books here yet.</p>'}</div>
     ${reward?`<h2 class="sectionTitle">Your Badges</h2>${badges()}`:'<div id="libraryFiles"></div>'}`
+}
+async function refreshGuides(){
+  const start=route
+  try{
+    const {profile:p}=await portal('me')
+    if(!p){account=null;render();return}
+    if(!account||account.actor!==p.actor||route!==start)return
+    account=p
+    $('content').innerHTML=booksPage()
+    if(start==='books')localLibrary()
+  }catch{/* Locally redeemed study guides are still available offline. */}
 }
 async function localLibrary(){
   if(location.protocol==='file:')return

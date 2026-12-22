@@ -2,8 +2,7 @@
 
 const {GameError,check}=require('../game')
 const {play}=require('../cloud')
-const {postgres}=require('../postgres')
-let database
+const {services}=require('../hosted')
 
 module.exports=async function session(req,res){
   res.setHeader('Content-Type','application/json')
@@ -13,15 +12,16 @@ module.exports=async function session(req,res){
     check(req.method==='POST'&&req.headers['content-type']==='application/json','Use JSON.')
     check(!req.headers.origin||req.headers.origin==='https://'+req.headers.host,'Invalid origin.')
     const raw=typeof req.body==='string'?req.body:JSON.stringify(req.body)
-    check(raw&&Buffer.byteLength(raw)<=4096,'Invalid request size.')
+    check(raw&&Buffer.byteLength(raw)<=60000,'Invalid request size.')
     let body
     try{body=JSON.parse(raw)}catch{throw new GameError('Invalid request.')}
     check(typeof body?.action==='string','Invalid request.')
     if(body.action==='chat')check(typeof body.text==='string'&&!body.text.includes('\0')&&body.text.isWellFormed(),'Invalid text.')
     const token=req.headers.cookie?.match(/(?:^|;\s*)__Host-sv=([a-f0-9]{36})(?:;|$)/)?.[1]
     const ip=req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown'
-    database??=postgres(process.env.DATABASE_URL||process.env.POSTGRES_URL||process.env.DATABASE_URL_UNPOOLED)
-    const {result,cookie}=await play(database,body,token,ip)
+    if(body.action!=='portal')check(Buffer.byteLength(raw)<=4096,'Invalid request size.')
+    const {database,campus}=services()
+    const {result,cookie}=await campus.dispatch(body,token,ip,(action,key)=>play(database,action,key,ip))
     if(cookie)res.setHeader('Set-Cookie',`__Host-sv=${cookie}; HttpOnly; SameSite=Strict; Path=/; Secure`)
     res.end(JSON.stringify(result.desk?{...result,serverTime:Date.now()}:result))
   }catch(err){

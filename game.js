@@ -180,7 +180,7 @@ function createGame(accounts,state){
       const hash=await derive(password,salt,64,hosted?{N:32768,r:8,p:3,maxmem:64*1024*1024}:{})
       if(body.action==='register'){
         check(!accounts.find(name),'Username taken. Choose another one.')
-        p.uid=accounts.create(name,salt,hash)
+        p.uid=accounts.create(name,salt,hash,body.enrollment)
         p.name=name
         for(const build of p.builds.slice().reverse())accounts.record(p.uid,build)
         save(p)

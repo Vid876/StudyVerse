@@ -7,12 +7,11 @@ const menu=[
   ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['settings','Settings','gear']
 ]
 const money=n=>`${art('coin',21)} ${n.toLocaleString('en-IN')}`
-const localKey='studyverse.frontend.v1'
+let localKey=''
 function initialProfile(){return {points:1240,earned:1240,shirt:3,books:[],events:[],stats:{},name:'Vidya',motion:true}}
 let profile=initialProfile()
-try{Object.assign(profile,JSON.parse(localStorage.getItem(localKey)||'{}'))}catch{}
 learners[3]=profile.name
-const fullName=()=>profile.name==='Vidya'?'Vidya Chauhan':esc(profile.name)
+const fullName=()=>esc(account?.full||profile.name)
 const avatar=i=>`<span class="avatar av${i}">${student(i)}</span>`
 const logo=()=>btn('go:home',`${art('logo',39)}StudyVerse`,'brand','StudyVerse home')
 let toastTimer,cleanup=()=>{},route='home',dailyTab=0
@@ -51,8 +50,8 @@ function shell(body){
     ${btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser')}</aside>`
   const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
   <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StudyVerse"><div id="results" hidden></div></form>
-  <div class="tools">${demo()}${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
-  app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${body}</main></div>`
+  <div class="tools"><a href="/blog" class="blogLink">Blog</a>${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
+  app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
 }
 function levelProgress(){return 760+profile.earned-1240}
 function level(){return 5+Math.floor(levelProgress()/2000)}
@@ -98,11 +97,12 @@ function roomsPage(){
 }
 function settingsPage(){
   return `<h1>Settings</h1><section class="panel simple"><h2>My avatar</h2>
-  <form id="prefs"><div class="userPreview">${avatar(3)}<label>First name<input name="nickname" value="${esc(profile.name)}" pattern="[a-zA-Z]{2,14}" minlength="2" maxlength="14" required></label></div>
+  <form id="prefs"><div class="userPreview">${avatar(3)}<strong>${esc(profile.name)}</strong></div>
+  <div class="entryGrid">${account.email?'':personalFields()}${studyFields(account)}${account.email?'':permissionField()}</div>
   <fieldset><legend>Outfit colour</legend>${clothes.map((c,i)=>`<label class="swatch" style="--shade:${c}"><input type="radio" name="shirt" value="${i}" ${profile.shirt===i?'checked':''} aria-label="${['Blue','Pink','Teal','Golden','Purple','Red'][i]}"><span></span></label>`).join('')}</fieldset>
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
-  <section class="panel simple"><h2>About this demo</h2><p>Points, books and preferences stay in this browser. Choose Play online for account-based buzzer rooms. Practice opponents and tutor explanations are scripted examples.</p>
+  <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}${account.owner?btn('go:admin','Owner dashboard','soft'):''}</div>
   <div class="row wrap"><a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
@@ -116,6 +116,15 @@ function render(){
   document.documentElement.classList.toggle('still',!profile.motion)
   const [key,a,b]=location.hash.slice(1).split('-')
   route=key||'home'
+  if(!account||route==='reset'){
+    if(!['home','signup','login','forgot','reset'].includes(route))sessionStorage.setItem('studyReturn',location.hash.slice(1))
+    gate()
+    return
+  }
+  if(route==='admin'){
+    cleanup=adminConsole()
+    return
+  }
   const views={home,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
   document.title=`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
@@ -126,7 +135,7 @@ function render(){
     shell(views[route]())
     if(route==='campus')cleanup=walk()
     if(route==='tutor')initTutor()
-    if(route==='books')localLibrary()
+    if(route==='books'||route==='rewards')refreshGuides()
   }
   window.scrollTo(0,0)
   $('content')?.focus({preventScroll:true})
@@ -147,11 +156,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
   if(e.target.id==='prefs'){
     e.preventDefault()
-    const data=new FormData(e.target)
-    profile.name=learners[3]=data.get('nickname')
-    profile.shirt=Number(data.get('shirt'))
-    profile.motion=data.has('motion')
-    save();render();toast('Your avatar has been saved on this device.')
+    savePrefs(e.target)
   }
   if(e.target.id==='searchForm'){
     e.preventDefault()
@@ -168,7 +173,8 @@ document.addEventListener('click',e=>{
     case 'go':go(key);break
     case 'close':modal.close();break
     case 'resetDemo':popup('Reset local demo?',`<p>This clears this browser’s demo purchases, points, preferences and progress. The original accounts and study files stay untouched.</p>${btn('resetConfirmed','Reset this demo','primary')} ${btn('close','Cancel','soft')}`);break
-    case 'resetConfirmed':profile=initialProfile();learners[3]=profile.name;save();render();toast('Demo profile reset.');break
+    case 'resetConfirmed':localStorage.removeItem(localKey);useProfile(account);render();toast('Demo profile reset.');break
+    case 'signOut':logoutStudy().catch(e=>toast(e.message));break
     case 'menu':app.classList.toggle('expanded');break
     case 'alerts':popup('Notifications',`<p>Today’s challenge is ready. Solve three questions to collect points.</p>${btn('go:solo-4','Play daily challenge','primary')}`);break
     default:pageAction(action,key)
@@ -181,4 +187,4 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('hashchange',render)
-render()
+bootCampus()

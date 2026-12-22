@@ -19,10 +19,26 @@ db.exec(`PRAGMA journal_mode=WAL;
   CREATE INDEX IF NOT EXISTS personal ON builds(owner,id);`)
 const sql = s=>db.prepare(s)
 const lookup=sql('SELECT * FROM users WHERE name=?')
-const {sessions,action,throttle,createSession,emit,expire}=createGame({
+const query=require('./school-db').sqliteAdapter(db)
+const campus=require('./school').school(query,{resetLocal(statement,args,salt,hash){
+  db.exec('BEGIN IMMEDIATE')
+  try{
+    const row=sql(statement).get(...args)
+    if(row)sql('UPDATE users SET salt=?,hash=? WHERE lower(name)=?').run(salt,hash,row.actor)
+    db.exec('COMMIT')
+    return row
+  }catch(e){db.exec('ROLLBACK');throw e}
+}})
+const {sessions,action,throttle,createSession,emit,expire,changeToken}=createGame({
   find:name=>lookup.get(name),
-  create(name,salt,hash){
-    return sql('INSERT INTO users(name,salt,hash,look) VALUES (?,?,?,?)').run(name,salt,hash,'[0,0,0]').lastInsertRowid
+  create(name,salt,hash,enrollment){
+    db.exec('BEGIN IMMEDIATE')
+    try{
+      const uid=sql('INSERT INTO users(name,salt,hash,look) VALUES (?,?,?,?)').run(name,salt,hash,'[0,0,0]').lastInsertRowid
+      if(enrollment)sql('INSERT INTO sv_profiles(actor,email,details,joined) VALUES(?,?,?,?)').run(name.toLowerCase(),enrollment.email,JSON.stringify(enrollment.details),enrollment.joined)
+      db.exec('COMMIT')
+      return uid
+    }catch(e){db.exec('ROLLBACK');throw e}
   },
   save(p){
     sql('UPDATE users SET look=?,coins=?,earned=?,owned=? WHERE id=?')
@@ -37,14 +53,25 @@ const {sessions,action,throttle,createSession,emit,expire}=createGame({
   ranks:()=>sql('SELECT name,earned,look FROM users WHERE earned>0 ORDER BY earned DESC,id LIMIT 10')
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
-const assets=['index.html','classic.html','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
-  ...['hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+const assets=['index.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
+  ...['account.js','admin.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
   res.setHeader('Cache-Control','no-store')
   const url=req.url.split('?')[0]
+  const token=req.headers.cookie?.match(/(?:^|; )sv=([a-f0-9]+)/)?.[1]
+  // The legacy guest endpoint is only used by the isolated in-memory game harness.
+  if(require.main===module&&url==='/api'){res.writeHead(404).end();return}
+  if(require.main===module&&(url==='/events'||url.startsWith('/materials/'))&&!await campus.identity(token)){
+    res.writeHead(403).end();return
+  }
+  if(url==='/blog'||url.startsWith('/blog/')||url==='/sitemap.xml'){
+    try{await require('./publishing').publicPage(query,url,res)}
+    catch{res.writeHead(503).end('Study blog unavailable.')}
+    return
+  }
   if(url!=='/api'&&url!=='/api/session'&&url!=='/events'){
     const file=url==='/'?'index.html':url.slice(1)
     if(!assets.includes(file)&&!/^scenes\/(game|cafe|bedroom|library|study|lounge)\.jpg$/.test(file)&&!/^materials\/[\w-]+\.(pdf|txt)$/.test(file)&&!/^materials\/pages\/a\d+-\d+\.jpg$/.test(file)){res.writeHead(404).end();return}
@@ -59,7 +86,6 @@ const server=http.createServer(async(req,res)=>{
     stream.on('open',()=>{res.setHeader('Content-Type',mime[file.split('.').pop()]);stream.pipe(res)})
     return
   }
-  const token=req.headers.cookie?.match(/(?:^|; )sv=([a-f0-9]+)/)?.[1]
   let p=sessions.get(token)
   if(url==='/events'){
     if(!p||p.streams.size>=6){res.writeHead(403).end();return}
@@ -74,9 +100,33 @@ const server=http.createServer(async(req,res)=>{
     check(!req.headers.origin||new URL(req.headers.origin).host===req.headers.host,'Invalid origin.')
     const ip=req.socket.remoteAddress
     let raw=req.body?(typeof req.body==='string'?req.body:JSON.stringify(req.body)):''
-    if(!raw)for await (const chunk of req){raw+=chunk;check(raw.length<=4096,'Request too large.')}
-    check(raw.length<=4096,'Request too large.')
+    if(!raw)for await (const chunk of req){raw+=chunk;check(raw.length<=60000,'Request too large.')}
+    check(raw.length<=60000,'Request too large.')
     const b=JSON.parse(raw)
+    if(url==='/api/session'){
+      const run=async(body,key)=>{
+        let player=sessions.get(key),cookie
+        if(!player){
+          check(body.action==='hello','Session ended. Sign in again.')
+          throttle(ip+'/hello',100,60000)
+          cookie=random()
+          player=createSession(cookie)
+        }
+        throttle(player.id,100,10000)
+        player.last=Date.now()
+        const result=await action(player,body,ip)
+        if(['login','register'].includes(body.action)){
+          cookie=random()
+          changeToken(player,cookie)
+        }
+        return {result,cookie}
+      }
+      const {result,cookie}=await campus.dispatch(b,token,ip,run)
+      if(cookie)res.setHeader('Set-Cookie',`sv=${cookie}; HttpOnly; SameSite=Strict; Path=/`)
+      res.end(JSON.stringify(result))
+      return
+    }
+    delete b.enrollment
     if(!p){
       check(b.action==='hello','Session ended. Reload this page.')
       throttle(ip+'/hello',100,60000)

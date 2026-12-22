@@ -26,9 +26,9 @@ Object.assign(mini,{
 })
 let artID=0
 const clothes=['#3389ed','#fa5794','#13ab99','#ffb220','#8855e9','#e65439']
-function student(i,pose='portrait'){
+function student(i,pose='portrait',outfit){
   const girl=i===1||i===3, me=i===3, ink=i===2?'#352533':'#241932'
-  const shirt=clothes[me?profile.shirt:i], skin=['#f7b47f','#ffc293','#d48b58','#f6a76e'][i]
+  const shirt=clothes[outfit??(me?profile.shirt:i)], skin=['#f7b47f','#ffc293','#d48b58','#f6a76e'][i]
   const id='p'+(++artID), fill=n=>`url(#${id+n})`
   const gradient=(name,a,b)=>`<linearGradient id="${id+name}" x2=".7" y2="1"><stop stop-color="${a}"/><stop offset=".75" stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity=".66"/></linearGradient>`
   const eye=x=>`<g transform="translate(${x},52)"><path d="M-7-3Q-3-9 6-5" stroke="${ink}" stroke-width="2.3" fill="none" stroke-linecap="round"/><ellipse rx="5" ry="6" fill="white"/><ellipse cx="1" rx="4" ry="5.8" fill="#362137"/><circle cx="2" cy="-2" r="1.55" fill="white"/><path d="M-6-11q5-4 11-1" fill="none" stroke="#532937" stroke-width="2.4" stroke-linecap="round"/></g>`

@@ -1,0 +1,138 @@
+'use strict'
+const {test,before,after}=require('node:test')
+const assert=require('node:assert/strict')
+const crypto=require('node:crypto')
+const {DatabaseSync}=require('node:sqlite')
+const {sqliteAdapter}=require('./school-db')
+const realConfig=require('./owner-config')
+const temporary=crypto.randomBytes(32).toString('hex')
+const proof=crypto.createHash('sha256').update(temporary).digest('hex')
+require.cache[require.resolve('./owner-config')].exports=proof
+const {school}=require('./school')
+const server=require('./server')
+require.cache[require.resolve('./owner-config')].exports=realConfig
+let site
+before(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  site='http://127.0.0.1:'+server.address().port
+})
+after(()=>server.close())
+const registration=name=>({name,full:'Test Student',age:18,grade:'Class 12',goal:'Java',email:name+'@example.org',phone:'9876543210',password:'private-test-only',consent:true})
+function client(){
+  let cookie=''
+  async function call(op,fields={}){
+    const action=['login','register','logout'].includes(op)?op:'portal'
+    const response=await fetch(site+'/api/session',{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({action,op,...fields})})
+    cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie
+    const row=await response.json()
+    if(!response.ok)throw Error(row.error)
+    if(row.me)call.state=row
+    return row
+  }
+  call.room=(command,fields={})=>{
+    const {desk,code}=call.state||{}
+    return call('room',{command,room:code,seat:desk?.seat,attempt:desk?.used?.length,question:desk?.id,...fields})
+  }
+  return call
+}
+test('account registration, private owner controls, benefits, cash ledger and publication',async()=>{
+  const operator=client(),student=client(),anonymous=client()
+  assert.equal((await anonymous('me')).profile,null)
+  await assert.rejects(anonymous('dashboard'),/Sign in/)
+  await assert.rejects(anonymous('register',{...registration('Invalid'),email:'bad'}),/email/)
+  await operator('register',registration('Operator'))
+  await student('register',registration('Student'))
+  await assert.rejects(anonymous('register',{...registration('Third'),email:'student@example.org'}),/unavailable/)
+  await assert.rejects(student('dashboard'),/Owner/)
+  await assert.rejects(student('claim',{code:'incorrect'}),/Invalid/)
+  const dashboard=await operator('claim',{code:temporary})
+  assert.equal(+dashboard.total.users,2)
+  assert.doesNotMatch(JSON.stringify(dashboard),/9876543210|student@example.org|private-test-only|salt|verifier/)
+  await assert.rejects(student('claim',{code:temporary}),/assigned/)
+  assert.equal((await operator('inspect',{actor:'student'})).phone,'9876543210')
+  await student('preferences',{shirt:5,motion:false,grade:'College',goal:'Python'})
+  await student('logout')
+  await student('login',{name:'student@example.org',password:registration('Student').password})
+  assert.equal((await student('me')).profile.shirt,5)
+  const rules={points:35,seconds:10,books:[2,4],paused:false}
+  await operator('rules',rules)
+  const granted=await operator('grant',{actor:'student',days:30})
+  assert.equal(+granted.total.gross,0)
+  assert.deepEqual((await student('me')).profile.benefits,[2,4])
+  await operator('grant',{actor:'student',days:0})
+  assert.deepEqual((await student('me')).profile.benefits,[])
+  const payment={actor:'student',amount:12000,reference:'test-receipt'}
+  assert.equal(+(await operator('payment',payment)).total.gross,12000)
+  await assert.rejects(operator('payment',payment),/Duplicate/)
+  assert.equal(+(await operator('refund',payment)).total.refunds,-12000)
+  await assert.rejects(operator('refund',payment),/refunded/)
+  const post={title:'Math & AI',slug:'math-tools',excerpt:'Study maths today',body:'<script>alert(1)</script>'}
+  await operator('post',post)
+  assert.equal((await fetch(site+'/blog/math-tools')).status,404)
+  await operator('post',{...post,publish:true})
+  assert.match(await (await fetch(site+'/sitemap.xml')).text(),/blog\/math-tools/)
+  assert.match(await (await fetch(site+'/blog/math-tools')).text(),/&lt;script&gt;/)
+  await operator('post',post)
+  assert.doesNotMatch(await (await fetch(site+'/sitemap.xml')).text(),/math-tools/)
+  await operator('suspend',{actor:'student',blocked:true})
+  assert.equal((await student('me')).profile,null)
+  await assert.rejects(student('login',registration('Student')),/suspended/)
+  await operator('suspend',{actor:'student',blocked:false})
+  await assert.rejects(student('forgot',{email:'student@example.org'}),/not connected/)
+  for(const file of ['owner-config.js','data/StudyVerse-owner.txt','school.js'])assert.equal((await fetch(site+'/'+file)).status,404)
+})
+test('isolated study tables preserve private accounts, turn ownership, server rules and chat',async t=>{
+  const now=Date.now
+  let clock=0
+  t.mock.method(Date,'now',()=>now()+clock)
+  const admin=client()
+  await admin('login',registration('Operator'))
+  const team=Array.from({length:5},()=>client())
+  for(const [i,p] of team.entries())await p('register',registration('Member'+i))
+  const host=team[0]
+  await host.room('deskOpen',{hall:0,topic:0})
+  await team[4].room('deskOpen',{hall:1,topic:1})
+  for(const p of team.slice(1,4)){
+    await p.room('request',{id:host.state.code})
+    const lobby=await host.room('hello')
+    await host.room('respond',{id:lobby.requests[0].id,accept:true})
+  }
+  await host.room('deskStart')
+  for(const p of team.slice(0,4)){
+    const view=await p.room('hello')
+    assert.doesNotMatch(JSON.stringify(view),/@example|987654|details|Test Student|sv_profiles/)
+    assert.equal(view.desk.points,35)
+  }
+  clock+=3200
+  await assert.rejects(host.room('deskBuzz',{seat:2}),/own seat/)
+  const race=await Promise.allSettled(team.slice(0,4).map(p=>p.room('deskBuzz')))
+  assert.equal(race.filter(r=>r.status==='fulfilled').length,1)
+  const winner=team[race.findIndex(r=>r.status==='fulfilled')]
+  await winner.room('deskAnswer',{choice:winner.state.desk.options.indexOf('3')})
+  await winner.room('chat',{text:'Three'})
+  assert.equal((await host.room('hello')).desk.scores.reduce((a,b)=>a+b),35)
+  assert.equal((await team[4].room('hello')).chat.length,0)
+  await admin('closeRoom',{id:host.state.code})
+  assert.equal((await host.room('hello')).desk,null)
+  assert.equal((await team[4].room('hello')).desk.phase,'lobby')
+})
+test('email recovery uses a private, expiring, single-use token and invalidates the old session',async()=>{
+  const db=new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE users(name TEXT)')
+  const query=sqliteAdapter(db)
+  await query('INSERT INTO sv_profiles(actor,email,sid) VALUES(?,?,?)',['member','member@example.org','old'])
+  let sent
+  const service=school(query,{delivery:async(to,token)=>{sent=token},resetLocal:(stmt,args)=>db.prepare(stmt).get(...args)})
+  const send=(op,extra)=>service.dispatch({action:'portal',op,...extra},null,'local')
+  const ok=await send('forgot',{email:'member@example.org'})
+  assert.deepEqual(ok,await send('forgot',{email:'nobody@example.org'}))
+  assert(sent&&!JSON.stringify(ok).includes(sent))
+  const use=()=>send('reset',{token:sent,password:'new-test-password'})
+  await use()
+  assert.equal((await query('SELECT sid FROM sv_profiles'))[0].sid,null)
+  await assert.rejects(use(),/invalid/)
+  await send('forgot',{email:'member@example.org'})
+  await query('UPDATE sv_profiles SET reset_until=0')
+  await assert.rejects(use(),/expired/)
+  db.close()
+})

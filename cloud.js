@@ -16,8 +16,8 @@ function changesFor(store,account){
       if(!account)return
       return {...account,look:JSON.stringify(account.avatar),hash:Buffer.from(account.verifier,'base64')}
     },
-    create(name,salt,hash){
-      registration={salt,verifier:hash.toString('base64')}
+    create(name,salt,hash,enrollment){
+      registration={salt,verifier:hash.toString('base64'),enrollment}
       return name.toLowerCase()
     },
     save(p,resume){
