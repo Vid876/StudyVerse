@@ -53,8 +53,8 @@ const {sessions,action,throttle,createSession,emit,expire,changeToken}=createGam
   ranks:()=>sql('SELECT name,earned,look FROM users WHERE earned>0 ORDER BY earned DESC,id LIMIT 10')
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
-const assets=['index.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
-  ...['account.js','admin.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+const assets=['index.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
+  ...['account.js','ui.js','admin.js','office-login.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
@@ -72,8 +72,8 @@ const server=http.createServer(async(req,res)=>{
     catch{res.writeHead(503).end('Study blog unavailable.')}
     return
   }
-  if(url!=='/api'&&url!=='/api/session'&&url!=='/events'){
-    const file=url==='/'?'index.html':url.slice(1)
+  if(url!=='/api'&&url!=='/api/session'&&url!=='/api/admin'&&url!=='/events'){
+    const file=url==='/'?'index.html':['/admin','/admin/'].includes(url)?'admin.html':url.slice(1)
     if(!assets.includes(file)&&!/^scenes\/(game|cafe|bedroom|library|study|lounge)\.jpg$/.test(file)&&!/^materials\/[\w-]+\.(pdf|txt)$/.test(file)&&!/^materials\/pages\/a\d+-\d+\.jpg$/.test(file)){res.writeHead(404).end();return}
     if(file.endsWith('.pdf')){
       res.setHeader('Content-Security-Policy',"frame-ancestors 'self'")
@@ -102,6 +102,7 @@ const server=http.createServer(async(req,res)=>{
     let raw=req.body?(typeof req.body==='string'?req.body:JSON.stringify(req.body)):''
     if(!raw)for await (const chunk of req){raw+=chunk;check(raw.length<=60000,'Request too large.')}
     check(raw.length<=60000,'Request too large.')
+    if(url==='/api/admin')return await require('./admin-auth').adminRequest(req,res,raw,campus,false)
     const b=JSON.parse(raw)
     if(url==='/api/session'){
       const run=async(body,key)=>{

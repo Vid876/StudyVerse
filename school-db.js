@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS sv_profiles (
   sid text UNIQUE, expires bigint, room text, premium bigint NOT NULL DEFAULT 0,
   reset_hash text UNIQUE, reset_until bigint, verified integer NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS sv_admin (
+  actor text PRIMARY KEY, salt text NOT NULL, verifier text NOT NULL, sid text UNIQUE, expires bigint NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sv_control (setting text PRIMARY KEY, value text NOT NULL);
 CREATE TABLE IF NOT EXISTS sv_activity (event_id text PRIMARY KEY, actor text, kind text NOT NULL, info text, created bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS sv_activity_recent ON sv_activity(created DESC);

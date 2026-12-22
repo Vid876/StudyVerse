@@ -23,11 +23,42 @@
 .gateForm .forgotLink{text-align:right;font-size:14px}
 .gateSwitch{text-align:center;margin:21px auto 0}
 .quickLogin{display:none;white-space:nowrap}
-#entryAlert,#claimAlert{color:#a82948;font-size:14px}
-#entryAlert:empty,#claimAlert:empty{display:none}
+#entryAlert,#adminError,#passwordError{color:#a82948;font-size:14px}
+#entryAlert:empty,#adminError:empty,#passwordError:empty{display:none}
 .announcement{padding:12px 18px;border-radius:12px;background:#e9e4ff;color:#47309e;margin:0 0 20px;overflow-wrap:anywhere}
-.adminEntry{display:grid;grid-template-columns:1fr;place-items:center;background:#0d1d43 url(quad.png) center/cover;padding:18px}
-.adminEntry>section{width:min(460px,100%);padding:30px}
+.adminEntry{display:grid;grid-template-columns:50% 50%;min-height:100dvh;background:white}
+.adminScene{display:flex;flex-direction:column;align-items:start;justify-content:space-between;color:white;padding:clamp(30px,4.6vw,88px);
+ background:linear-gradient(180deg,#081432b5,transparent 28%,#0b17431a 46%,#091539d9 82%,#07132efc),#111f48 url(/scenes/library.jpg) center/cover}
+.adminScene .brand{font-size:26px;letter-spacing:-.9px;text-decoration:none}
+.sceneText small{display:flex;gap:12px;align-items:center;font-size:12px;letter-spacing:2px;font-weight:700;color:#ddd3ff}
+.sceneText small:before{content:"";height:2px;width:34px;background:#bb9dff}
+.sceneText h2{margin:11px 0 14px;font-size:clamp(36px,4vw,70px);letter-spacing:-.045em}
+.sceneText p{color:#e1e8fd;max-width:400px;font-size:clamp(16px,1.2vw,20px)}
+.adminForm{display:grid;place-items:center;padding:48px 7%}
+.adminForm>div{width:min(100%,410px);min-width:0;outline:none}
+#adminShield{display:grid;place-items:center;color:#603bed;background:#f0ebff;border-radius:16px;width:56px;height:56px;margin-bottom:22px}
+.adminForm h1{font-size:clamp(32px,3vw,43px);letter-spacing:-1.6px;margin-bottom:9px}
+.adminForm>div>p{font-size:16px}
+#adminLogin{margin-top:33px}
+#adminLogin label{font-size:15px}
+.officeField{display:flex;align-items:center;gap:12px;margin:9px 0 22px;padding:0 14px;border:1px solid #d2daec;border-radius:11px;color:#6c7b97;background:white}
+.officeField:focus-within{border-color:#7354ec;box-shadow:0 0 0 3px #7644ef1c}
+.officeField input{color:var(--ink);font-size:16px;flex:1;min-height:51px;padding:0;outline:0;border:none}
+.officeField input::placeholder{color:#74819a}
+#reveal{min-height:44px;min-width:40px;margin-right:-9px}
+#adminError{margin:-5px 0 10px}
+#officeSubmit{width:100%;min-height:52px;margin-top:6px;font-size:16px;gap:13px;background:linear-gradient(110deg,#7043f3,#4933db)}
+.studentReturn{border-top:1px solid var(--line);margin-top:32px;padding-top:25px;font-size:14px;text-align:center;color:var(--muted)}
+.studentReturn a{font-weight:650;text-decoration:none;margin-left:3px}
+.studentReturn a:hover{text-decoration:underline}
+@media(max-width:760px){
+ .adminEntry{display:flex;flex-direction:column}
+ .adminScene{padding:24px;min-height:clamp(105px,20vh,170px);background-position:50% 48%;justify-content:center;background-image:linear-gradient(90deg,#091539e5,transparent),url(/scenes/library.jpg)}
+ .sceneText,#adminShield{display:none}
+ .adminForm{padding:34px 23px;flex:1}
+ .adminForm>div>p{font-size:15px}
+ #adminLogin{margin-top:23px}
+}
 .office{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100dvh;background:#f4f6fd}
 .ownerSide{padding:30px 15px;background:linear-gradient(#0e2146,#08172e);color:#dce8ff}
 .ownerSide .brand{justify-content:start;margin:0 10px 40px}
@@ -85,7 +116,7 @@
  .welcome,.gateMain{padding:26px}
 }
 @media(max-width:760px){
- .office,.gate:not(.adminEntry){display:block}
+ .office,.gate{display:block}
  .ownerSide{padding:13px}
  .ownerSide .brand{margin:0 0 12px}
  .ownerSide small{display:none}

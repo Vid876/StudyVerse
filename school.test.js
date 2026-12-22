@@ -6,7 +6,10 @@ const {DatabaseSync}=require('node:sqlite')
 const {sqliteAdapter}=require('./school-db')
 const realConfig=require('./owner-config')
 const temporary=crypto.randomBytes(32).toString('hex')
-const proof=crypto.createHash('sha256').update(temporary).digest('hex')
+const adminID='test.admin'
+const salt=crypto.randomBytes(24).toString('hex')
+const verifier=crypto.scryptSync(temporary,salt,64,{N:32768,r:8,p:3,maxmem:67108864}).toString('hex')
+const proof={id:adminID,local:{salt,verifier}}
 require.cache[require.resolve('./owner-config')].exports=proof
 const {school}=require('./school')
 const server=require('./server')
@@ -18,12 +21,15 @@ before(async()=>{
 })
 after(()=>server.close())
 const registration=name=>({name,full:'Test Student',age:18,grade:'Class 12',goal:'Java',email:name+'@example.org',phone:'9876543210',password:'private-test-only',consent:true})
-function client(){
+function client(office=false){
   let cookie=''
   async function call(op,fields={}){
     const action=['login','register','logout'].includes(op)?op:'portal'
-    const response=await fetch(site+'/api/session',{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({action,op,...fields})})
-    cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie
+    const response=await fetch(site+(office?'/api/admin':'/api/session'),{method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify({action,op,...fields})})
+    const setCookie=response.headers.get('set-cookie')
+    if(office&&setCookie)assert.match(setCookie,/^sv-admin=.*HttpOnly; SameSite=Strict/)
+    cookie=setCookie?.split(';')[0]||cookie
+    call.cookie=cookie
     const row=await response.json()
     if(!response.ok)throw Error(row.error)
     if(row.me)call.state=row
@@ -36,19 +42,22 @@ function client(){
   return call
 }
 test('account registration, private owner controls, benefits, cash ledger and publication',async()=>{
-  const operator=client(),student=client(),anonymous=client()
+  const operator=client(true),student=client(),anonymous=client()
   assert.equal((await anonymous('me')).profile,null)
   await assert.rejects(anonymous('dashboard'),/Sign in/)
   await assert.rejects(anonymous('register',{...registration('Invalid'),email:'bad'}),/email/)
-  await operator('register',registration('Operator'))
+  await anonymous('register',registration('Operator'))
   await student('register',registration('Student'))
   await assert.rejects(anonymous('register',{...registration('Third'),email:'student@example.org'}),/unavailable/)
-  await assert.rejects(student('dashboard'),/Owner/)
-  await assert.rejects(student('claim',{code:'incorrect'}),/Invalid/)
-  const dashboard=await operator('claim',{code:temporary})
+  await assert.rejects(student('dashboard'),/separate admin/)
+  await assert.rejects(student('claim',{code:temporary}),/separate admin/)
+  await assert.rejects(operator('dashboard'),/Admin sign-in/)
+  await assert.rejects(operator('login',{id:adminID,password:'incorrect'}),/Invalid admin/)
+  await operator('login',{id:adminID,password:temporary})
+  const dashboard=await operator('dashboard')
   assert.equal(+dashboard.total.users,2)
   assert.doesNotMatch(JSON.stringify(dashboard),/9876543210|student@example.org|private-test-only|salt|verifier/)
-  await assert.rejects(student('claim',{code:temporary}),/assigned/)
+  await assert.rejects(anonymous('claim',{code:temporary}),/separate admin/)
   assert.equal((await operator('inspect',{actor:'student'})).phone,'9876543210')
   await student('preferences',{shirt:5,motion:false,grade:'College',goal:'Python'})
   await student('logout')
@@ -79,14 +88,14 @@ test('account registration, private owner controls, benefits, cash ledger and pu
   await assert.rejects(student('login',registration('Student')),/suspended/)
   await operator('suspend',{actor:'student',blocked:false})
   await assert.rejects(student('forgot',{email:'student@example.org'}),/not connected/)
-  for(const file of ['owner-config.js','data/StudyVerse-owner.txt','school.js'])assert.equal((await fetch(site+'/'+file)).status,404)
+  for(const file of ['owner-config.js','data/StudyVerse-admin.txt','data/StudyVerse-admin-local.txt','data/StudyVerse-owner.txt','admin-auth.js','school.js'])assert.equal((await fetch(site+'/'+file)).status,404)
 })
 test('isolated study tables preserve private accounts, turn ownership, server rules and chat',async t=>{
   const now=Date.now
   let clock=0
   t.mock.method(Date,'now',()=>now()+clock)
-  const admin=client()
-  await admin('login',registration('Operator'))
+  const admin=client(true)
+  await admin('login',{id:adminID,password:temporary})
   const team=Array.from({length:5},()=>client())
   for(const [i,p] of team.entries())await p('register',registration('Member'+i))
   const host=team[0]
@@ -115,6 +124,37 @@ test('isolated study tables preserve private accounts, turn ownership, server ru
   await admin('closeRoom',{id:host.state.code})
   assert.equal((await host.room('hello')).desk,null)
   assert.equal((await team[4].room('hello')).desk.phase,'lobby')
+})
+test('public admin login, separate cookies, expiry, sign-out and password rotation',async t=>{
+  const html=await (await fetch(site+'/admin')).text()
+  assert.match(html,/StudyVerse Admin Login/)
+  assert.match(html,/name="password" id="officePassword" type="password"/)
+  assert.doesNotMatch(html,/student@example|sv_profiles|Operator|activation code/)
+  assert.match(await (await fetch(site+'/sitemap.xml')).text(),/app\/admin<\/loc>/)
+  const admin=client(true),student=client()
+  const entry={id:adminID,password:temporary}
+  await student('register',registration('Learner'))
+  const post=(cookie,op,origin=site)=>fetch(site+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json',cookie,origin},body:JSON.stringify({op})})
+  assert.equal((await post(student.cookie,'dashboard')).status,401)
+  await admin('login',entry)
+  assert.equal((await admin('session')).actor,adminID)
+  const old=admin.cookie
+  assert.equal((await post(old,'dashboard','https://example.org')).status,400)
+  await admin('logout')
+  assert.equal((await post(old,'dashboard')).status,401)
+  assert.equal((await student('me')).profile.nickname,'Learner')
+  await admin('login',entry)
+  const prior=admin.cookie
+  const next=crypto.randomBytes(20).toString('hex')
+  await assert.rejects(admin('password',{password:'xyz',next}),/incorrect/)
+  await admin('password',{password:temporary,next})
+  assert.equal((await post(prior,'dashboard')).status,401)
+  await assert.rejects(admin('login',entry),/Invalid admin/)
+  await admin('login',{id:adminID,password:next})
+  assert.equal((await admin('session')).actor,adminID)
+  const later=Date.now()+1801000
+  t.mock.method(Date,'now',()=>later)
+  await assert.rejects(admin('dashboard'),/Admin sign-in/)
 })
 test('email recovery uses a private, expiring, single-use token and invalidates the old session',async()=>{
   const db=new DatabaseSync(':memory:')

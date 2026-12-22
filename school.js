@@ -3,7 +3,7 @@ const crypto=require('node:crypto')
 const derive=require('node:util').promisify(crypto.scrypt)
 const {GameError,check,random}=require('./game')
 const {roomAction}=require('./study-rooms')
-const ownerDigest=require('./owner-config')
+const {adminAuth}=require('./admin-auth')
 const day=86400000
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
 const emailOf=s=>String(s||'').trim().toLowerCase()
@@ -44,11 +44,10 @@ async function emailReset(address,token){
       text:'Use this private link within 15 minutes to reset your password. If you did not request this, ignore the message.\n\n'+url})})
   if(!response.ok)throw Error('Email unavailable')
 }
-function school(db,{hosted=false,delivery,proof=ownerDigest,resetLocal}={}){
+function school(db,{hosted=false,delivery,resetLocal}={}){
   const one=async(q,args)=>(await db(q,args))[0]
   const audit=(actor,kind,info='')=>db('INSERT INTO sv_activity VALUES(?,?,?,?,?)',[random(),actor,kind,info,Date.now()])
   const settings=async()=>({...defaults,...JSON.parse((await one("SELECT value FROM sv_control WHERE setting='rules'"))?.value||'{}')})
-  const owner=async()=>(await one("SELECT value FROM sv_control WHERE setting='owner'"))?.value
   const enabled=()=>!!delivery||mailReady()
   async function limit(key,max,period){
     const now=Date.now()
@@ -62,7 +61,7 @@ function school(db,{hosted=false,delivery,proof=ownerDigest,resetLocal}={}){
   async function profile(p){
     const rules=await settings()
     return {actor:p.actor,email:p.email,...JSON.parse(p.details),verified:!!+p.verified,
-      premium:+p.premium,benefits:+p.premium>Date.now()?rules.books:[],notice:rules.notice,owner:p.actor===await owner(),hosted}
+      premium:+p.premium,benefits:+p.premium>Date.now()?rules.books:[],notice:rules.notice,hosted}
   }
   async function recovery(b,ip){
     check(enabled(),'Email delivery is not connected yet. Password recovery is unavailable.')
@@ -167,17 +166,7 @@ function school(db,{hosted=false,delivery,proof=ownerDigest,resetLocal}={}){
       await db('UPDATE sv_profiles SET email=?,details=? WHERE actor=? AND sid=?',[p.email,p.details,p.actor,p.sid])
       return {result:{profile:await profile(p)}}
     }
-    if(b.op==='claim'){
-      await limit('owner/'+ip,6,900000)
-      check(!await owner(),'Owner access is already assigned.')
-      check(p.email&&Date.now()-Number(p.last_login)<600000,'Complete your profile and sign in again.')
-      check(crypto.timingSafeEqual(Buffer.from(digest(String(b.code||'').trim())),Buffer.from(proof)),'Invalid activation code.')
-      const ok=await one("INSERT INTO sv_control VALUES ('owner',?) ON CONFLICT DO NOTHING RETURNING value",[p.actor])
-      check(ok,'Owner access is already assigned.')
-      await audit(p.actor,'owner_activated')
-    }
-    check(await owner()===p.actor,'Owner access required.')
-    return {result:await manage(p,b)}
+    throw new GameError('Use the separate admin sign-in.')
   }
   async function manage(admin,b){
     const actor=admin.actor,now=Date.now()
@@ -230,7 +219,7 @@ function school(db,{hosted=false,delivery,proof=ownerDigest,resetLocal}={}){
       await audit(actor,b.publish?'publish':'draft',b.slug)
     }else if(b.op==='article'){
       return await one('SELECT * FROM sv_posts WHERE slug=?',[b.slug])
-    }else check(['dashboard','claim'].includes(b.op),'Unknown control.')
+    }else check(b.op==='dashboard','Unknown control.')
     const q=text(b.query||'',0,100,'search').toLowerCase(),pattern='%'+q.replace(/[%_]/g,'')+'%'
     const page=integer(b.page||0,0,100000)
     const today=new Date(now).toISOString().slice(0,10)
@@ -262,6 +251,6 @@ function school(db,{hosted=false,delivery,proof=ownerDigest,resetLocal}={}){
         return {id:row.code,members:r.members.map(m=>m.name),phase:r.desk.phase,topic:r.desk.topic,touched:row.touched}
       }),mail:enabled(),hosted}
   }
-  return {dispatch,identity}
+  return {dispatch,identity,admin:adminAuth({hosted,one,limit,manage,audit})}
 }
 module.exports={school}

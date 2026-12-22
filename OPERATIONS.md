@@ -2,9 +2,11 @@
 
 ## Access
 
-Open [StudyVerse](https://studyverse-self.vercel.app/). Sign in with your existing username and password, or register your own account. If the account predates student profiles, complete the fields in Settings and save them. Sign in again before activating if more than ten minutes have passed.
+Open [StudyVerse Admin Login](https://studyverse-self.vercel.app/admin). The admin ID and initial password are in the private local file `data/StudyVerse-admin.txt`. Enter them directly on that page. Save the password in a password manager and use **Change password** in the dashboard to set your own. A change ends the session and invalidates the initial password. The local file is not updated. Never share it, commit it or paste the password into a URL. There is no student email reset for the administrator.
 
-Open [the owner console](https://studyverse-self.vercel.app/#admin). Check the username before confirming. The initial activation code is in the local project file `data/StudyVerse-owner.txt`. Treat it as a credential. Never paste it into chat, commit it or put it in a browser URL. Only its digest is deployed. The first successful activation binds one signed-in username to the owner role for that database. Local SQLite and production Neon are independent. Keep the file private until production activation succeeds. Future visits use the same account. If private activation material is lost or exposed, replace the proof before onboarding.
+The public login page is in the sitemap. The console data comes from authenticated, non-cacheable POST requests to `/api/admin`. Admin sessions expire after 30 minutes. Signing in again replaces the previous admin session. Signing out leaves student sessions alone. A student account cannot activate admin access. Old `/#admin` links redirect to the separate page and the old activation code is retired.
+
+For development, use [the local admin page](http://127.0.0.1:3210/admin) with the separate `data/StudyVerse-admin-local.txt` credentials. Local SQLite and production Neon are independent. The private files are excluded from Git and deployment. Only salted scrypt verifiers for the initial credentials are in the server configuration. After first login the database row is authoritative. Back up that row with the database, and preserve the current password separately. Avoid rolling back to a build with student-linked owner access.
 
 ## Daily controls
 

@@ -1,7 +1,4 @@
 'use strict'
-const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const btn=(action,html,cls='',label='',attrs='')=>`<button type="button" data-action="${action}" class="${cls}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''} ${attrs}>${html}</button>`
 const selectOptions=(list,i)=>list.map((v,n)=>`<option value="${n}" ${i===n?'selected':''}>${v}</option>`).join('')
 const menu=[
   ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['settings','Settings','gear']
@@ -14,12 +11,7 @@ learners[3]=profile.name
 const fullName=()=>esc(account?.full||profile.name)
 const avatar=i=>`<span class="avatar av${i}">${student(i)}</span>`
 const logo=()=>btn('go:home',`${art('logo',39)}StudyVerse`,'brand','StudyVerse home')
-let toastTimer,cleanup=()=>{},route='home',dailyTab=0
-function toast(text){
-  $('notice').textContent=text
-  clearTimeout(toastTimer)
-  toastTimer=setTimeout(()=>$('notice').textContent='',3300)
-}
+let cleanup=()=>{},route='home',dailyTab=0
 function save(){
   try{localStorage.setItem(localKey,JSON.stringify(profile))}catch{toast('This browser can only keep progress until you close the page.')}
 }
@@ -34,10 +26,6 @@ function award(label,value,topic){
     if(value>0)record.wins++
   }
   save()
-}
-function popup(title,html){
-  modal.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2>${btn('close',icon('close'),'square','Close')}</div>${html}`
-  if(!modal.open)modal.showModal()
 }
 function go(key){
   modal.close()
@@ -102,7 +90,7 @@ function settingsPage(){
   <fieldset><legend>Outfit colour</legend>${clothes.map((c,i)=>`<label class="swatch" style="--shade:${c}"><input type="radio" name="shirt" value="${i}" ${profile.shirt===i?'checked':''} aria-label="${['Blue','Pink','Teal','Golden','Purple','Red'][i]}"><span></span></label>`).join('')}</fieldset>
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
-  <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}${account.owner?btn('go:admin','Owner dashboard','soft'):''}</div>
+  <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}</div>
   <div class="row wrap"><a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
@@ -116,13 +104,10 @@ function render(){
   document.documentElement.classList.toggle('still',!profile.motion)
   const [key,a,b]=location.hash.slice(1).split('-')
   route=key||'home'
+  if(route==='admin'){location.replace('/admin');return}
   if(!account||route==='reset'){
     if(!['home','signup','login','forgot','reset'].includes(route))sessionStorage.setItem('studyReturn',location.hash.slice(1))
     gate()
-    return
-  }
-  if(route==='admin'){
-    cleanup=adminConsole()
     return
   }
   const views={home,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}

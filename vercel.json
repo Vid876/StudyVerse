@@ -5,6 +5,7 @@
   "buildCommand": "node tools/site.js",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source":"/admin","destination":"/admin.html"},
     {"source":"/blog","destination":"/api/articles"},
     {"source":"/blog/:slug","destination":"/api/articles?article=:slug"},
     {"source":"/sitemap.xml","destination":"/api/articles?feed=sitemap"}

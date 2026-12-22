@@ -58,7 +58,7 @@ function adminConsole(){
       <aside class="ownerSide">${logo()}<small>OWNER CONSOLE</small><nav>${labels.map((s,i)=>action('tab',icon(glyphs[i],18)+s,i,i===tab?'selected':'')).join('')}</nav>
       ${btn('go:home',icon('back',17)+'Campus','backCampus')}</aside>
       <div class="officeMain"><header class="row wrap"><div><small>StudyVerse / Administration</small><h1>${labels[tab]}</h1></div>
-      <div class="row">${action('refresh','Refresh')}<b>${esc(account.full||account.actor)}</b>${btn('signOut','Sign out','soft')}</div></header>
+      <div class="row">${action('refresh','Refresh')}<b>${esc(account.full||account.actor)}</b>${btn('password','Change password','soft')+btn('signOut','Sign out','leave')}</div></header>
       ${[overview,()=>students(),games,()=>students(true),revenue,blog,()=>card('Latest 60 account and owner events',recent(60))][tab]()}</div></main>`
   }
   async function reload(op='dashboard',fields={}){
@@ -67,13 +67,12 @@ function adminConsole(){
       const result=await portal(op,{...fields,page,query})
       if(closed||id!==requestNo)return
       data=result
-      account.owner=true
       modal.close()
       draw()
       if(op!=='dashboard')toast('Changes saved.')
     }catch(e){
       if(closed)return
-      if(!data&&$('claimAlert'))$('claimAlert').textContent=e.message
+      if(!data&&$('loadError')){$('loadError').textContent=e.message;$('retryAdmin').hidden=false}
       else toast(e.message)
     }
   }
@@ -112,7 +111,7 @@ function adminConsole(){
   }
   async function submit(e){
     const form=e.target
-    if(!['findStudent','claim','grant','payment','rules','post'].includes(form.id))return
+    if(!['findStudent','grant','payment','rules','post'].includes(form.id))return
     e.preventDefault()
     const fields=new FormData(form),values=Object.fromEntries(fields)
     if(form.id==='findStudent'){query=values.query;page=0;return reload()}
@@ -122,21 +121,15 @@ function adminConsole(){
       if(!confirm('Record a payment of ₹'+values.amount+' for '+values.actor+'?'))return
       values.amount=Math.round(Number(values.amount)*100)
     }
-    if(form.id==='claim'&&!confirm('Assign owner access to '+account.actor+'? This code can only be used once.'))return
     const button=e.submitter
     if(button)button.disabled=true
     await reload(form.id,values)
     if(button)button.disabled=false
   }
-  app.innerHTML=`<main class="gate adminEntry" id="content"><section class="panel stack"><h1>Owner access</h1>
-    <p>Signed in as <b>${esc(account.actor)}</b>. Activate the owner console once using the private code stored with your project.</p>
-    <form class="stack" id="claim"><label>One-time activation code<input type="password" name="code" required autocomplete="off"></label>
-    <button class="primary">Activate owner access</button></form><p role="alert" id="claimAlert"></p>
-    ${btn('go:home','Return to campus','soft')}</section></main>`
   app.addEventListener('click',handleClick)
   modal.addEventListener('click',handleClick)
   document.addEventListener('submit',submit)
-  if(account.owner)reload()
+  reload()
   return ()=>{
     closed=true
     app.removeEventListener('click',handleClick)

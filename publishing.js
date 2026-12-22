@@ -11,7 +11,7 @@ async function publicPage(db,path,res){
   const posts=list||xml?await db('SELECT title,slug,excerpt,updated FROM sv_posts WHERE published=1 ORDER BY updated DESC LIMIT 500'):
     await db('SELECT * FROM sv_posts WHERE published=1 AND slug=?',[slug])
   if(xml){
-    const paths=['/','/blog',...posts.map(p=>'/blog/'+p.slug)]
+    const paths=['/','/admin','/blog',...posts.map(p=>'/blog/'+p.slug)]
     return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(url=>`<url><loc>${home+url}</loc></url>`).join('')}</urlset>`)
   }
   if(!list&&!posts.length)return res.writeHead(404).end('Article not found.')
