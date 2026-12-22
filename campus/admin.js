@@ -16,9 +16,9 @@ function adminConsole(){
   function overview(){
     const {total,series}=data,top=Math.max(1,...series.flatMap(s=>[s.visits,s.signups]))
     const graph=`<div class="legend"><span>Page opens</span><span>Sign-ups</span></div><div class="barChart">${series.map(s=>`<div class="barDay"><div class="dayBars">${[s.visits,s.signups].map(n=>`<b style="height:${Number(n)/top*100}%"><i>${n}</i></b>`).join('')}</div><small>${new Date(s.date).toLocaleString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})}</small></div>`).join('')}</div>`
-    return `<div class="figures">${stat('Students',total.users,(total.logins||0)+' signed in over 24h')}${stat('Active rooms',total.tables,total.rounds+' rounds completed')}${stat('Active plans',total.plans||0,'Includes complimentary access')}${stat('Net receipts',rupees(+total.gross + +total.refunds),'All time · Manual ledger')}</div>
+    return `<div class="figures">${stat('Students',total.users,(total.logins||0)+' signed in over 24h')}${stat('Active rooms',total.tables,total.rounds+' rounds completed')}${stat('Active plans',total.plans||0,'Includes complimentary access')}${stat('Net receipts',rupees(+total.gross + +total.refunds),'All time · Verified & manual')}</div>
       <div class="officeGrid">${card('Campus activity · 7 days (UTC)',graph)}
-      ${card('Services',`<dl class="services"><dt>Database</dt><dd>${data.hosted?'Neon':'SQLite'}</dd><dt>Active sessions</dt><dd>${total.signed_in}</dd><dt>Online rounds</dt><dd>${data.rules.paused?'Paused':'Enabled'}</dd><dt>Email</dt><dd>${data.mail?'Configured':'Not connected'}</dd><dt>Payments</dt><dd>Manual only</dd><dt>Scoring</dt><dd>+${data.rules.points} / win</dd></dl>`)}</div>${card('Recent activity',recent(6))}`
+      ${card('Services',`<dl class="services"><dt>Database</dt><dd>${data.hosted?'Neon':'SQLite'}</dd><dt>Active sessions</dt><dd>${total.signed_in}</dd><dt>UPI reviews</dt><dd>${action('tab',data.sales.waiting+' pending','3')}</dd><dt>Online rounds</dt><dd>${data.rules.paused?'Paused':'Enabled'}</dd><dt>Email</dt><dd>${data.mail?'Configured':'Not connected'}</dd><dt>Payments</dt><dd>UPI · Manual verification</dd><dt>Scoring</dt><dd>+${data.rules.points} / win</dd></dl>`)}</div>${card('Recent activity',recent(6))}`
   }
   function students(plans=false){
     const results=table(['Username',...(plans?['Plan ends','Access']:['Email','Mobile','Class','Last sign-in','Status']),'Manage'],data.students.map(s=>[
@@ -26,8 +26,28 @@ function adminConsole(){
       action('inspect',plans?'Manage plan':'View profile',s.actor)
     ]),'No matching students.')
     const search=`<form id="findStudent" class="row finder"><input name="query" aria-label="Search students" placeholder="Search by name, email, phone or class" value="${esc(query)}"><button class="primary">Search</button></form>`
-    return `${plans?card('Included study guides',`<p>${data.rules.books.map(i=>esc(books[i][0])).join(' · ')||'No benefits selected.'}</p>${action('tab','Edit book benefits','2')}`):''}
+    return `${plans?orderQueue()+card('Included study guides',`<p>${data.rules.books.map(i=>esc(books[i][0])).join(' · ')||'No benefits selected.'}</p>${action('tab','Edit book benefits','2')}`):''}
       ${card(plans?'Plan access':'Student directory',search+results+`<div class="row pager">${page?action('prev','Previous'):''}<small>Page ${page+1}</small>${data.more?action('next','Next'):''}</div>`)}`
+  }
+  function orderQueue(){
+    return card('UPI orders · '+data.sales.waiting+' awaiting verification',
+      '<p>Match the UTR and amount in your own bank or UPI history before activation. Review requests are shown first, up to 50 at a time.</p>'+
+      table(['Order','Student','Pass','Amount','UTR','Status','Action'],data.orders.map(o=>[
+        esc(o.id)+'<br><small>'+date(o.created)+'</small>',esc(o.actor),o.days+' days',rupees(o.amount),esc(o.submitted||'—'),
+        ({review:'Needs review',pending:'Awaiting UTR',correct:'Correction requested'})[o.state],
+        o.state==='review'?action('review', 'Review',o.id,'primary'):action('inspect','Profile',o.actor)
+      ]),'No open orders.'))
+  }
+  function reviewOrder(id){
+    const order=data.orders.find(o=>o.id===id)
+    popup('Verify UPI transfer',`<p><b>${esc(order.actor)} · ${order.days} days · ${rupees(order.amount)}</b><br>Order ${esc(id)}<br>Reported UTR ${esc(order.submitted)}</p>
+      <form id="verifyOrder" method="post" class="stack"><input type="hidden" name="orderId" value="${esc(id)}">
+      <label>UTR from the bank credit<input required name="reference" autocomplete="off" inputmode="numeric" maxlength="12" pattern="[0-9]{12}"></label>
+      <label>Amount received in rupees<input required name="amount" type="number" min="0.01" step=".01"></label>
+      <label class="permission"><input type="checkbox" required name="confirmed">I verified the completed credit in my receiving account. This will record revenue and activate the pass.</label>
+      <p id="verifyError" role="alert"></p><button class="primary">Record receipt &amp; activate</button></form>
+      <p>Can’t match the transfer? Ask the student to correct the UTR or decline an unpaid order.</p>
+      <div class="row wrap">${action('returnOrder','Request correction',id)}${action('declineOrder','Decline unpaid order',id,'leave')}</div>`)
   }
   function games(){
     const r=data.rules
@@ -42,11 +62,28 @@ function adminConsole(){
   }
   function revenue(){
     const {gross,refunds}=data.total
-    return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(-refunds),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
-      card('Record a received payment',`<p>Manual records only. This form does not transfer money. Manage benefits separately in Subscriptions.</p>
+    return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(Math.abs(refunds)),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
+      card('StudyVerse Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
+      <p>Paid passes excluding refunds · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>
+      ${action('tab','Review UPI orders ('+data.sales.waiting+')','3')}`)+
+      card('Record other income',`<p>Record non-pass payments only. Verify Plus payments in Subscriptions. Recording a refund ends the paid pass. Transfer the money back through your payment provider first.</p>
       <form class="row wrap" id="payment"><label>Username<input required name="actor"></label><label>Receipt reference<input required name="reference" minlength="3" maxlength="80"></label>
       <label>Amount in rupees<input required type="number" min="0.01" max="1000000" step=".01" name="amount"></label><button class="primary">Record payment</button></form>`)+
-      card('Latest 50 transactions',table(['Reference','Username','Date','Amount','Status'],data.receipts.map(r=>[esc(r.refund_of||r.reference),esc(r.actor),date(r.created),rupees(r.amount),r.refund_of?'Refund':data.receipts.some(x=>x.refund_of===r.reference)?'Refunded':action('refund','Record refund',r.reference)])))
+      card('Latest 50 transactions',table(['Reference','Username','Type','Date','Amount','Status'],data.receipts.map(r=>[esc(r.refund_of||r.reference),esc(r.actor),esc(r.plan),date(r.created),rupees(r.amount),r.refund_of?'Refund':r.refunded?'Refunded':action('refund','Record refund',r.reference)])))+
+      card('Plan a month · Example only',`<p>Free study rooms → Maths check → Parent chooses Plus → UPI credit → Verify in Subscriptions → Pass starts</p>
+        <p>Try different numbers of new or renewed passes. This estimate is separate from recorded sales. A 90-day pass counts once, when paid.</p>
+        <div class="forecast" id="forecast">${data.plans.map((p,i)=>`<label>${p.days}-day sales at ${rupees(p.amount)}<input type="number" step="1" min="0" max="1000000" value="${i?20:50}" required></label>`).join('')}
+          <label>Refunds in ₹<input type="number" min="0" step="0.01" value="0" required></label>
+          <label>Other costs in ₹<input type="number" min="0" step="0.01" value="0" required></label></div>
+        <output id="forecastResult" aria-live="polite"></output>`)
+  }
+  function estimate(){
+    if(!$('forecast'))return
+    const inputs=[...$('forecast').querySelectorAll('input')]
+    const valid=inputs.every(i=>i.validity.valid&&i.valueAsNumber<1e10)
+    const gross=data.plans.reduce((sum,p,i)=>sum+p.amount*inputs[i].valueAsNumber,0)
+    const deductions=inputs.slice(data.plans.length).reduce((sum,i)=>sum+Math.round(i.valueAsNumber*100),0)
+    $('forecastResult').textContent=valid?'Estimated receipts '+rupees(gross)+' · After refunds and costs '+rupees(gross-deductions)+' before tax':'Enter valid non-negative values.'
   }
   function blog(){
     return card('Study blog',`<div class="row wrap">${action('write','New article','','primary')}<a href="/blog" target="_blank" rel="noopener">Open public blog ↗</a></div>`+
@@ -60,6 +97,7 @@ function adminConsole(){
       <div class="officeMain"><header class="row wrap"><div><small>StudyVerse / Administration</small><h1>${labels[tab]}</h1></div>
       <div class="row">${action('refresh','Refresh')}<b>${esc(account.full||account.actor)}</b>${btn('password','Change password','soft')+btn('signOut','Sign out','leave')}</div></header>
       ${[overview,()=>students(),games,()=>students(true),revenue,blog,()=>card('Latest 60 account and owner events',recent(60))][tab]()}</div></main>`
+    if(tab===4){$('forecast').oninput=estimate;estimate()}
   }
   async function reload(op='dashboard',fields={}){
     const id=++requestNo
@@ -72,7 +110,8 @@ function adminConsole(){
       if(op!=='dashboard')toast('Changes saved.')
     }catch(e){
       if(closed)return
-      if(!data&&$('loadError')){$('loadError').textContent=e.message;$('retryAdmin').hidden=false}
+      if(modal.open&&$('verifyError'))$('verifyError').textContent=e.message
+      else if(!data&&$('loadError')){$('loadError').textContent=e.message;$('retryAdmin').hidden=false}
       else toast(e.message)
     }
   }
@@ -81,7 +120,7 @@ function adminConsole(){
     if(closed)return
     popup('Student · '+actor,`<dl class="services">${[['Name',s.full],['Email',s.email],['Phone',s.phone],['Age',s.age],['Class',s.grade],['Study goal',s.goal],['Registered',date(s.joined)],['Last login',date(s.last_login)],['Book access until',date(s.premium)]].map(([key,val])=>`<dt>${key}</dt><dd>${esc(val||'—')}</dd>`).join('')}</dl>
       <form id="grant" class="row wrap"><input type="hidden" name="actor" value="${esc(actor)}"><label>Book access in days, from today<input name="days" type="number" min="0" max="366" required value="30"></label><button class="primary">Set access</button></form>
-      <p>Choose 0 to end access. Grants have no effect on revenue.</p>
+      <p>Complimentary access only. Choose 0 to end a grant. Paid passes and revenue stay unchanged.</p>
       ${actor===account.actor?'':action(s.blocked?'restore':'suspend',s.blocked?'Restore account':'Suspend account',actor)}
       <h3>Account history</h3>${table(['Action','Date'],s.events.map(e=>[esc(e.kind),date(e.created)]))}`)
   }
@@ -101,29 +140,36 @@ function adminConsole(){
       if(op==='tab'){tab=+id;page=0;query='';draw();return reload()}
       if(op==='refresh'||op==='next'||op==='prev'){page+=op==='next'?1:op==='prev'?-1:0;return reload()}
       if(op==='inspect')return await inspect(id)
+      if(op==='review')return reviewOrder(id)
       if(op==='write')return edit()
       if(op==='edit'){const p=await portal('article',{slug:id});if(!closed)edit(p);return}
-      if(!confirm(control.textContent+' · '+id+'?'))return
+      if(!confirm(op==='refund'?'Have you already returned the money? This records a full refund and ends any linked pass. Reference '+id:control.textContent+' · '+id+'?'))return
+      if(op==='returnOrder'||op==='declineOrder')return reload(op,{id})
       if(op==='closeRoom')return reload(op,{id})
       if(op==='refund')return reload(op,{reference:id})
       if(op==='restore'||op==='suspend')return reload('suspend',{actor:id,blocked:op==='suspend'})
     }catch(e){toast(e.message)}
   }
   async function submit(e){
-    const form=e.target
-    if(!['findStudent','grant','payment','rules','post'].includes(form.id))return
+    const form=e.target,formId=form.getAttribute('id')
+    if(!['findStudent','grant','payment','rules','post','verifyOrder'].includes(formId))return
     e.preventDefault()
     const fields=new FormData(form),values=Object.fromEntries(fields)
-    if(form.id==='findStudent'){query=values.query;page=0;return reload()}
-    if(form.id==='post')values.publish=e.submitter.value==='publish'
-    if(form.id==='rules'){values.books=fields.getAll('books');values.paused=fields.has('paused')}
-    if(form.id==='payment'){
+    if(formId==='findStudent'){query=values.query;page=0;return reload()}
+    if(formId==='post')values.publish=e.submitter.value==='publish'
+    if(formId==='verifyOrder'){
+      values.id=fields.get('orderId')
+      values.amount=Math.round(Number(values.amount)*100)
+      values.confirmed=fields.has('confirmed')
+    }
+    if(formId==='rules'){values.books=fields.getAll('books');values.paused=fields.has('paused')}
+    if(formId==='payment'){
       if(!confirm('Record a payment of ₹'+values.amount+' for '+values.actor+'?'))return
       values.amount=Math.round(Number(values.amount)*100)
     }
     const button=e.submitter
     if(button)button.disabled=true
-    await reload(form.id,values)
+    await reload(formId,values)
     if(button)button.disabled=false
   }
   app.addEventListener('click',handleClick)

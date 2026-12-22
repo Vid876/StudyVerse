@@ -1,7 +1,7 @@
 'use strict'
 const selectOptions=(list,i)=>list.map((v,n)=>`<option value="${n}" ${i===n?'selected':''}>${v}</option>`).join('')
 const menu=[
-  ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['settings','Settings','gear']
+  ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['plans','StudyVerse Plus','star'],['settings','Settings','gear']
 ]
 const money=n=>`${art('coin',21)} ${n.toLocaleString('en-IN')}`
 let localKey=''
@@ -38,7 +38,7 @@ function shell(body){
     ${btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser')}</aside>`
   const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
   <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StudyVerse"><div id="results" hidden></div></form>
-  <div class="tools"><a href="/blog" class="blogLink">Blog</a>${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
+  <div class="tools">${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
   app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
 }
 function levelProgress(){return 760+profile.earned-1240}
@@ -63,7 +63,7 @@ function home(){
     ${btn('go:campus',icon('map',18)+'Explore Campus'+icon('arrow',17),'primary')}</div></section>
     <section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section></div>
     <div class="shortcutGrid">${shortcuts.map(([img,title,desc,label,action,cls])=>`<section class="shortcut ${cls}">${art(img,54)}<h3>${title}</h3><p>${desc}</p>${btn(action,label,'primary')}</section>`).join('')}</div>
-    <div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
+    ${passBanner()}<div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
     <section><h2>Popular Exams</h2><div class="chips examChips">${chips(exams)}${btn('go:rooms','More '+icon('arrow',14),'chip')}</div></section></div>
     <div class="row sectionTitle"><h2>Explore Study Rooms</h2>${btn('go:rooms','View all '+icon('arrow',16),'link')}</div>
     <div class="previews">${[1,2,3,0].map(i=>preview(i)).join('')}</div>`
@@ -91,7 +91,7 @@ function settingsPage(){
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
   <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}</div>
-  <div class="row wrap"><a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
+  <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
   const items=[...menu,...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
@@ -110,7 +110,7 @@ function render(){
     gate()
     return
   }
-  const views={home,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
+  const views={home,plans:plansPage,practice:practicePage,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
   document.title=`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
   else if(route==='live'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=onlineDesk(+a,+b)
@@ -118,6 +118,7 @@ function render(){
   else{
     if(!Object.hasOwn(views,route))route='home'
     shell(views[route]())
+    if(route==='plans'||route==='practice')cleanup=membershipView(route)
     if(route==='campus')cleanup=walk()
     if(route==='tutor')initTutor()
     if(route==='books'||route==='rewards')refreshGuides()

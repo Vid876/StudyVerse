@@ -51,5 +51,6 @@ const mini={
   eco:`<path fill="#ffdf94" d="M10 28 31 9l21 19v26H10z"/><path d="M5 31 31 8l26 23" stroke="#ff824e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path fill="#774941" d="M19 36h13v18H19z"/><path fill="#32ae65" d="M38 57Q24 33 62 29q2 30-24 28"/><path stroke="#b4f572" stroke-width="3" d="m34 59 19-20"/>`
 }
 function art(id,size=36){
+  if(id==='logo')return `<img src="/studyverse.svg" class="svMark" alt="" width="${size}" height="${size}">`
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 64 64">${mini[id]}</svg>`
 }

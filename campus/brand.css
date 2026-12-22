@@ -1,0 +1,21 @@
+#siteFooter{padding:40px clamp(22px,4vw,72px) 22px;background:#091a38;color:#e7edff;font:15px/1.55 "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+.svFootInner{max-width:1480px;display:grid;grid-template-columns:1.6fr .85fr .8fr 1.1fr;gap:32px;margin:auto}
+#siteFooter section{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+#siteFooter h2{margin:4px 0 10px;color:white;font-size:16px;letter-spacing:0}
+#siteFooter .svWord,.svWord{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.8px;font-size:25px;color:white;text-decoration:none}
+#siteFooter p,#siteFooter a:not(.svWord){font-size:14px;line-height:1.6;margin:0;color:#c1cfe9;overflow-wrap:anywhere;text-decoration:none;max-width:100%}
+#siteFooter .svAbout p{max-width:300px;margin-top:8px}
+#siteFooter a:hover{text-decoration:underline;text-underline-offset:4px}
+#siteFooter a.svPhone:not(.svWord){color:#ff797f;font-weight:700;font-size:16px;letter-spacing:.25px}
+.svCopyright{border-top:1px solid #ffffff24;margin:32px auto 0;padding-top:20px;max-width:1480px;font-size:13px;color:#aebedc}
+.svMark{vertical-align:middle;flex:none;height:auto}
+@media(min-width:1021px){body:has(.mainCol) #siteFooter{margin-left:var(--nav)}}
+@media(max-width:1190px){.svFootInner{grid-template-columns:1fr 1fr}.svAbout{grid-column:1/-1}#siteFooter .svAbout p{max-width:530px}.svFootInner section:last-child{grid-column:1/-1}}
+@media(max-width:720px){.topbar .brand .svMark{width:29px}.nightBar .brand .svMark,#logo .svMark{width:31px}#siteFooter{padding:30px 22px 20px}.svFootInner{gap:22px}}
+@media(max-width:380px){.topbar .brand .svMark{width:25px}}
+.svCareers{max-width:950px;padding:32px clamp(20px,5vw,75px) 70px;margin:auto}
+.svCareers .svWord{color:var(--ink)}
+.svCareers h1{font-size:clamp(32px,5vw,60px);margin:50px 0 15px}
+.svCareers p{line-height:1.7;font-size:17px}
+.svCareers .panel{margin:32px 0 0;padding:clamp(22px,3vw,48px)}
+.svCareers .primary{margin-top:25px;text-decoration:none;display:inline-block}

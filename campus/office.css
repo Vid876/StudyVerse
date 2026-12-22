@@ -108,6 +108,10 @@
 .bookChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-top:12px}
 #post textarea{font:inherit;border:1px solid #dbe1f0;border-radius:9px;padding:10px;display:block;width:100%;margin-top:6px;resize:vertical}
 #payment{margin-top:18px}
+.forecast{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:15px;margin:20px 0}
+#forecastResult{display:block;background:#f2efff;color:#3d29ad;font-weight:650;border-radius:12px;padding:18px}
+#verifyError{color:#a82948;margin:0}
+#verifyError:empty{display:none}
 @media(max-width:1050px){
  .officeGrid{grid-template-columns:1fr}
  .office{grid-template-columns:180px minmax(0,1fr)}

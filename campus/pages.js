@@ -97,7 +97,7 @@ function booksPage(){
   const cats=['All','School','Competitive Exams','Programming','Study Material','Unlocked']
   return `<div class="row wrap"><h1>${reward?'Rewards Store':'E-Books'}</h1><div class="row"><b class="balance">${money(profile.points)}</b>${btn('history','History','soft')}</div></div>
     <p class="sub">Earn points and unlock short study guides. Redeemed books stay in this browser.</p>
-    ${filters(cats,'filter',category)}
+    ${passBanner()}${filters(cats,'filter',category)}
     <div class="bookGrid">${books.map(([title,cat,desc,cost,color],i)=>{
       const owned=profile.books.includes(i)||cost===0||account.benefits.includes(i)&&account.premium>Date.now()
       if(category&&!(category===5?owned:cats[category]===cat))return ''

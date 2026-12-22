@@ -53,9 +53,9 @@ const {sessions,action,throttle,createSession,emit,expire,changeToken}=createGam
   ranks:()=>sql('SELECT name,earned,look FROM users WHERE earned>0 ORDER BY earned DESC,id LIMIT 10')
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
-const assets=['index.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
-  ...['account.js','ui.js','admin.js','office-login.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
-const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
+const assets=['index.html','studyverse.svg','careers.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
+  ...['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+const mime={svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
@@ -73,7 +73,7 @@ const server=http.createServer(async(req,res)=>{
     return
   }
   if(url!=='/api'&&url!=='/api/session'&&url!=='/api/admin'&&url!=='/events'){
-    const file=url==='/'?'index.html':['/admin','/admin/'].includes(url)?'admin.html':url.slice(1)
+    const file=url==='/'?'index.html':['/admin','/admin/'].includes(url)?'admin.html':['/careers','/careers/'].includes(url)?'careers.html':url.slice(1)
     if(!assets.includes(file)&&!/^scenes\/(game|cafe|bedroom|library|study|lounge)\.jpg$/.test(file)&&!/^materials\/[\w-]+\.(pdf|txt)$/.test(file)&&!/^materials\/pages\/a\d+-\d+\.jpg$/.test(file)){res.writeHead(404).end();return}
     if(file.endsWith('.pdf')){
       res.setHeader('Content-Security-Policy',"frame-ancestors 'self'")

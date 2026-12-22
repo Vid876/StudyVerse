@@ -4,6 +4,8 @@ const derive=require('node:util').promisify(crypto.scrypt)
 const {GameError,check,random}=require('./game')
 const {roomAction}=require('./study-rooms')
 const {adminAuth}=require('./admin-auth')
+const {createSales,newID}=require('./sales')
+const {practice}=require('./practice')
 const day=86400000
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
 const emailOf=s=>String(s||'').trim().toLowerCase()
@@ -58,10 +60,12 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       [bucket,now+period,now,now])
     check(row.hits<=max,'Too many attempts. Please wait and try again.')
   }
+  const sales=createSales({db,one,audit,limit})
+  const maths=practice({db,one,access:sales.access,limit})
   async function profile(p){
-    const rules=await settings()
+    const [rules,premium]=await Promise.all([settings(),sales.access(p.actor)])
     return {actor:p.actor,email:p.email,...JSON.parse(p.details),verified:!!+p.verified,
-      premium:+p.premium,benefits:+p.premium>Date.now()?rules.books:[],notice:rules.notice,hosted}
+      premium,benefits:premium>Date.now()?rules.books:[],guides:rules.books,notice:rules.notice,hosted}
   }
   async function recovery(b,ip){
     check(enabled(),'Email delivery is not connected yet. Password recovery is unavailable.')
@@ -150,6 +154,8 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       if(b.command==='request')await limit(p.actor+'/join',10,60000)
       return {result:await roomAction(db,p,b,hosted,audit,rules)}
     }
+    if(['shop','order','cancelOrder','reportPayment'].includes(b.op))return {result:await sales.shop(p,b)}
+    if(['startPractice','finishPractice','report'].includes(b.op))return {result:await maths(p,b)}
     if(b.op==='preferences'){
       const details=JSON.parse(p.details)
       if(!p.email){
@@ -177,7 +183,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       if(b.op==='inspect'){
         await audit(actor,'view_contact',subject)
         const events=await db('SELECT kind,created FROM sv_activity WHERE actor=? ORDER BY created DESC LIMIT 12',[subject])
-        return {...masked(p),...JSON.parse(p.details),email:p.email,events}
+        return {...masked(p),...JSON.parse(p.details),email:p.email,events,premium:await sales.access(subject),grantUntil:+p.premium}
       }
       if(b.op==='suspend'){
         check(subject!==actor,'The owner cannot be suspended.')
@@ -192,14 +198,15 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       if(b.op==='payment'){
         const ref=text(b.reference,3,80,'receipt ID')
         const amount=integer(b.amount,1,100000000)
-        check(await one('INSERT INTO sv_ledger VALUES(?,?,?,NULL,?) ON CONFLICT DO NOTHING RETURNING reference',[ref,subject,amount,now]),'Duplicate receipt ID.')
+        check(await one(`INSERT INTO sv_orders(id,actor,plan,days,amount,state,receipt,paid,created)
+          VALUES(?,?,'manual',0,?,'paid',?,?,?) ON CONFLICT DO NOTHING RETURNING id`,[newID(),subject,amount,ref,now,now]),'Duplicate receipt ID.')
       }
       await audit(actor,b.op,subject)
+    }else if(['verifyOrder','returnOrder','declineOrder'].includes(b.op)){
+      await sales.manage(actor,b)
     }else if(b.op==='refund'){
       const original=text(b.reference,3,80,'receipt ID')
-      check(await one(`INSERT INTO sv_ledger(reference,actor,amount,refund_of,created)
-        SELECT ?,actor,-amount,reference,? FROM sv_ledger WHERE reference=? AND amount>0
-        ON CONFLICT DO NOTHING RETURNING actor`,['refund-'+random(),now,original]),'Receipt unavailable or already refunded.')
+      check(await one("UPDATE sv_orders SET state='refunded',refunded=? WHERE receipt=? AND state='paid' RETURNING id",[now,original]),'Receipt unavailable or already refunded.')
       await audit(actor,'refund',original)
     }else if(b.op==='rules'){
       check(Array.isArray(b.books)&&b.books.length<=10,'Check the selected guides.')
@@ -223,17 +230,17 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
     const q=text(b.query||'',0,100,'search').toLowerCase(),pattern='%'+q.replace(/[%_]/g,'')+'%'
     const page=integer(b.page||0,0,100000)
     const today=new Date(now).toISOString().slice(0,10)
-    const [total,students,rules,receipts,posts,events,rooms,visits,trend]=await Promise.all([
-      one(`SELECT COUNT(*) AS users, SUM(CASE WHEN premium>? THEN 1 ELSE 0 END) AS plans,
+    const [total,students,rules,orders,posts,events,rooms,visits,trend]=await Promise.all([
+      one(`SELECT COUNT(*) AS users, SUM(CASE WHEN access_end>? THEN 1 ELSE 0 END) AS plans,
         SUM(CASE WHEN last_login>? THEN 1 ELSE 0 END) AS logins,
         (SELECT COUNT(*) FROM sv_activity WHERE kind='round') AS rounds,
         (SELECT COUNT(*) FROM sv_profiles WHERE sid IS NOT NULL AND expires>?) AS signed_in,
-        (SELECT COALESCE(SUM(amount),0) FROM sv_ledger WHERE amount>0) AS gross,
-        (SELECT COALESCE(SUM(amount),0) FROM sv_ledger WHERE amount<0) AS refunds,
-        (SELECT COUNT(*) FROM sv_desks WHERE touched>?) AS tables FROM sv_profiles`,[now,now-day,now,now-300000]),
-      db(`SELECT actor,email,details,joined,last_login,blocked,premium,verified FROM sv_profiles
+        (SELECT COALESCE(SUM(amount),0) FROM sv_income WHERE amount>0) AS gross,
+        (SELECT COALESCE(SUM(amount),0) FROM sv_income WHERE amount<0) AS refunds,
+        (SELECT COUNT(*) FROM sv_desks WHERE touched>?) AS tables FROM sv_profiles JOIN sv_access USING(actor)`,[now,now-day,now,now-300000]),
+      db(`SELECT actor,email,details,joined,last_login,blocked,access_end AS premium,verified FROM sv_profiles JOIN sv_access USING(actor)
         WHERE actor LIKE ? OR email LIKE ? OR lower(details) LIKE ? ORDER BY COALESCE(last_login,0) DESC,actor LIMIT 21 OFFSET ?`,[pattern,pattern,pattern,page*20]),
-      settings(),db('SELECT * FROM sv_ledger ORDER BY created DESC LIMIT 50'),
+      settings(),sales.report(),
       db('SELECT slug,title,excerpt,published,updated FROM sv_posts ORDER BY updated DESC LIMIT 100'),
       db("SELECT actor,kind,info,created FROM sv_activity WHERE kind <> 'round' ORDER BY created DESC LIMIT 60"),
       db('SELECT code,snapshot,touched FROM sv_desks WHERE touched>? ORDER BY touched DESC LIMIT 50',[now-300000]),
@@ -246,7 +253,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       return {date,visits:visits.find(v=>v.day===date)?.hits||0,signups:trend.find(t=>+t.bucket===start/day)?.hits||0}
     })
     return {total,series,today,students:students.slice(0,20).map(masked),more:students.length>20,page,
-      rules,receipts,posts,events,rooms:rooms.map(row=>{
+      rules,receipts:orders.receipts,orders:orders.queue,sales:orders.totals,plans:orders.plans,posts,events,rooms:rooms.map(row=>{
         const r=JSON.parse(row.snapshot)
         return {id:row.code,members:r.members.map(m=>m.name),phase:r.desk.phase,topic:r.desk.topic,touched:row.touched}
       }),mail:enabled(),hosted}

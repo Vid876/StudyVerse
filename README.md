@@ -1,5 +1,7 @@
 # StudyVerse
 
+[StudyVerse Plus](https://studyverse-self.vercel.app/#plans) offers short maths checks for free and longer tests, weekly reports and selected guides with a pass. The [revenue guide](REVENUE-MODEL.md) covers UPI review, pricing, refunds and example sales.
+
 Students register before entering the campus. Returning users sign in by email or username. Existing Classic users can complete their profile through Settings. Administrators sign in separately at [StudyVerse Admin Login](https://studyverse-self.vercel.app/admin). See the [owner guide](OPERATIONS.md) for the protected dashboard, game rules, plans, receipts, blog, password recovery and capacity testing. The [English implementation brief](STUDYVERSE-BACKEND-PROMPT.md) lists the product goals and release criteria.
 
 [Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [play online](https://studyverse-self.vercel.app/#live-0-0). Sign in with a separate StudyVerse account on each device. Choose **Create room**, share the six-character code and accept requests from up to three friends. The host starts the round. Each player can press only their own buzzer. The server gives the first successful claimant up to eight seconds to answer and awards 20 round points for a correct answer. Chat is for discussion only.

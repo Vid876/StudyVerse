@@ -38,7 +38,7 @@ function gate(){
     <section class="welcome"><div class="brand">${art('logo',43)}StudyVerse</div>
       <div><small>YOUR VIRTUAL CAMPUS</small><h1>Study together. <br>Learn by playing.</h1>
       <p>Join friends at a four-player quiz table, practise coding and maths, or explore Class 6–12 and exam study guides.</p></div>
-      <div class="gateArt"></div><a href="/blog">Explore the study blog ${icon('arrow',18)}</a>
+      <div class="gateArt"></div>
     </section>
     <section class="gateMain">
       <div class="gateForm"><div class="row"><h2>${title}</h2>${signup?'<a class="quickLogin" href="#login">Sign in</a>':''}</div>

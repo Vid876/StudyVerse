@@ -77,10 +77,10 @@ test('the local entry serves the complete demo and keeps the classic page and pr
   const server=require('./server')
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
-  const get=file=>fetch(`http://127.0.0.1:${server.address().port}/${file}`)
+  const get=file=>fetch(new URL(file,`http://127.0.0.1:${server.address().port}/`))
   const html=await (await get('')).text()
   assert.match(html,/campus\/studio.js/)
-  const files=[...html.matchAll(/(?:href|src)="([^"]+\.(?:png|css|js))"/g)].map(m=>m[1])
+  const files=[...html.matchAll(/(?:href|src)="([^"]+\.(?:svg|png|css|js))"/g)].map(m=>m[1])
   for(const name of new Set([...files,'campus/rooms.png','campus/quad.png'])){
     const res=await get(name)
     assert.equal(res.status,200,name)
@@ -88,7 +88,18 @@ test('the local entry serves the complete demo and keeps the classic page and pr
     else await res.body.cancel()
   }
   assert.match(await (await get('classic.html')).text(),/src="app.js"/)
-  for(const file of ['data/studyverse.db','campus/DEMO.md','cloud.js','postgres.js']){
+  assert.match(await (await get('careers')).text(),/Careers at StudyVerse/)
+  for(const file of ['','classic.html','blog','careers','privacy.html']){
+    const page=await (await get(file)).text()
+    assert.match(page,/<footer id="siteFooter">/)
+    assert.match(page,/campus\/brand.js/)
+  }
+  const brand=read('campus/brand.js')
+  assert.match(brand,/href="\/blog"/)
+  assert.match(brand,/mailto:vidyachauhan687@gmail.com/)
+  assert.equal((brand.match(/class="svPhone" href="tel:/g)||[]).length,2)
+  assert.doesNotMatch(read('campus/studio.js')+read('campus/account.js'),/href="\/blog"/)
+  for(const file of ['data/studyverse.db','campus/DEMO.md','cloud.js','postgres.js','sales.js','practice.js']){
     assert.equal((await get(file)).status,404)
   }
 })
