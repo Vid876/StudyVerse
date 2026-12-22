@@ -2,21 +2,32 @@
 
 [Explore the campus online](https://studyverse-self.vercel.app/) or open `index.html` directly. Double-click `Start StudyVerse.cmd` to include the local PDF collection at [127.0.0.1:3210](http://127.0.0.1:3210/). If a server is already running, use that address. StudyVerse Classic is available in Settings or at `/classic.html`.
 
-## Try the demo
+## Play online
+
+Open [Play online](https://studyverse-self.vercel.app/#live-0-0) and sign in with a StudyVerse account. Use different accounts and different devices or browser profiles. Tabs of the same browser profile share a seat. Local server accounts are separate from Vercel accounts.
+
+1. The host picks a topic and creates a room. The host has seat 4. Share the code with up to three friends.
+2. Enter the code and select **Request to join**. The host accepts each player and starts the round.
+3. After a shared countdown, each player uses their own red buzzer or the matching number key. The server accepts one claim at a time. Network latency can affect the order. Only that seat receives the options.
+4. Answer in eight seconds or less. A wrong answer or timeout releases the untried seats. Each correct answer scores 20 room points. Chat and scores are shared while the room is active. Points reset for a new round and do not affect Classic coins.
+5. Use **Leave room** to free the seat and return to the account menu. Leaving the page keeps your active session until it expires.
+
+## Try the practice demo
 
 1. Choose **Explore Campus**. Tap a building, or walk with WASD or the arrow keys and press Enter near a door. Below the courtyard, the same rooms are available as buttons.
-2. Open **Programming**. Tap a learner to ask a sample question or choose **Speak as** and type your own in English. Turn off **Demo replies** for manual conversation. Local scripts use sample explanations and a fallback prompt.
-3. Tap the glowing book in the centre of the table. Choose a topic, select four local seats or three scripted opponents, then press **Start round**. For scripted play your buzzer is 4.
-4. Press a red button or key 1–4. The first player to buzz gets the answer panel under their name. Tap an option directly, or type A–D in the answer field and press **Submit** or Enter. Each player gets one attempt per question and up to eight seconds within the 45-second question timer. A wrong answer or timeout unlocks the remaining seats. The first correct answer earns 20 points. After three questions the highest round score wins, including ties.
-   Chat is for discussion only. Even a correct answer in chat earns no points. Choose **Explain in chat** after a question to type an explanation, or tap the suggested question to request one. With **Demo replies** off, players provide their own replies.
+2. Open **Programming**. Tap a learner to ask a sample question or type your own in English. Turn off **Demo replies** to disable automatic responses. Local scripts use sample explanations and a fallback prompt.
+3. Tap the glowing book in the centre of the table. Choose a topic and press **Start round** to practise against three scripted opponents.
+4. Press red button 4 or key 4. The first player to buzz gets the answer panel under their name. Tap an option directly, or type A–D in the answer field and press **Submit** or Enter. Each player gets one attempt per question and up to eight seconds within the 45-second question timer. A wrong answer or timeout unlocks the remaining seats. The first correct answer earns 20 points. After three questions the highest round score wins, including ties.
+   Chat is for discussion only. Even a correct answer in chat earns no points. Choose **Explain in chat** after a question to type an explanation, or tap the suggested question to request one. Choose **Play online** to discuss with real teammates.
 5. The fourth seat belongs to the local profile. Its rewards, solo earnings, book unlocks and settings use the browser key `studyverse.frontend.v1`. Classmate scores are temporary. Demo totals, ranks, streaks and badges start from sample data. Settings can restore the demo defaults.
-6. **AI Tutor** is a local question bank. No AI, accounts or remote multiplayer are connected in this frontend. No game or chat messages go to an API. The library reads the existing local catalog only when the demo is served over HTTP.
+6. **AI Tutor** is a local question bank. Practice messages stay on this device. Online rooms send authenticated game actions and chat to the session API. The library reads the existing local catalog only when the demo is served over HTTP.
 
 ## Integration notes
 
 - `studio.js` handles navigation, browser state and settings. `data.js` holds the example content. `pages.js` contains solo play, tutor, books and progress.
 - `walk.js` uses percent coordinates and a requestAnimationFrame movement loop. The empty `#campusActors` layer is reserved for a possible future companion. It has no behaviour.
 - `people.js` draws articulated SVG learners. `desk.js` owns the four seats, dialogue, timers, scoring and cleanup. `theme.css` and `stage.css` include responsive and motion-reduction rules.
+- `live.js` connects online seats to the existing session API. `buzzer.js` manages server-side turns and per-player views.
 - The Vercel build publishes the campus at `/` and Classic at `/classic.html`. Campus progress stays in the browser. Local databases and PDF materials stay outside the build.
 - Run `node --test test.js campus.test.js` for isolated checks.
 

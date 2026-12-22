@@ -60,7 +60,7 @@ const halls=[
 ]
 const learners=['Aarav','Sneha','Rohan','Vidya']
 const modes=[
-  ['Quick Quiz','60 seconds to play','bolt'],['Battle Mode','4 local players','users'],['Survival Mode','Three lives','heart'],['Coding Challenge','Solve real problems','rover'],['Daily Challenge','New every day','calendar']
+  ['Quick Quiz','60 seconds to play','bolt'],['Battle Mode','2–4 online players','users'],['Survival Mode','Three lives','heart'],['Coding Challenge','Solve real problems','rover'],['Daily Challenge','New every day','calendar']
 ]
 const books=[
   ['Mathematics Notes','School','Class 6–12',500,'#157a9f',[1,9]],
@@ -87,3 +87,5 @@ function question(topic,n,shuffle=true){
   const options=[b,answer,c,d]
   return {text,answer,why,code,topic,options:shuffle?mixed(options):options}
 }
+// The server picks one shared option order for each online question.
+if(typeof module!=='undefined')module.exports={question,halls}

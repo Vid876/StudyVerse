@@ -61,7 +61,7 @@ function levelBar(){
   return `<div class="row"><small>Level ${level()} · Learner</small><small>${points.toLocaleString()} / 2,000</small></div><progress max="2000" value="${points}" aria-label="Level progress"></progress>`
 }
 const shortcuts=[
-  ['team','Live Multiplayer','Join a room and play with friends','Join Now','go:room-0-0','purple'],
+  ['team','Live Multiplayer','Join a room and play with friends','Join Now','go:live-0-0','purple'],
   ['pad','Solo Play','Play alone and beat your best score','Start Now','go:games','blue'],
   ['bot','AI Tutor','Get explanations and practice questions','Chat with AI','go:tutor','green'],
   ['prize','E-Books','Unlock study guides with your points','Browse','go:books','orange'],
@@ -94,7 +94,7 @@ function roomsPage(){
     }).join('')}</div>
     <h2 class="sectionTitle">Popular Subjects</h2><div class="subjects">${subjectList.map(([name,h,t],i)=>btn(`go:room-${h}-${t}`,`<span class="symbol chip${i}">${['√x','⚡','H₂','DNA','Aa','◎','&lt;/&gt;','Py'][i]}</span>${name}`,'subject')).join('')}</div>
     <h2 class="sectionTitle">Recommended for You</h2><div class="previews">${[2,3,4,0].map(preview).join('')}</div>
-    <div class="panel simple row wrap"><div><h3>Study together on this device</h3><p>Use four buzzers with friends or practise with scripted classmates.</p></div>${btn('go:room-0-0','Open game room '+icon('arrow',17),'primary')}</div>`
+    <div class="panel simple row wrap"><div><h3>Play on separate devices</h3><p>Sign in and join a room. Each player controls one buzzer.</p></div>${btn('go:live-0-0','Play online '+icon('arrow',17),'primary')}</div>`
 }
 function settingsPage(){
   return `<h1>Settings</h1><section class="panel simple"><h2>My avatar</h2>
@@ -102,7 +102,7 @@ function settingsPage(){
   <fieldset><legend>Outfit colour</legend>${clothes.map((c,i)=>`<label class="swatch" style="--shade:${c}"><input type="radio" name="shirt" value="${i}" ${profile.shirt===i?'checked':''} aria-label="${['Blue','Pink','Teal','Golden','Purple','Red'][i]}"><span></span></label>`).join('')}</fieldset>
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
-  <section class="panel simple"><h2>About this demo</h2><p>Points, books and preferences stay in this browser. Four players can share a keyboard. Peer replies and tutor explanations are scripted examples.</p>
+  <section class="panel simple"><h2>About this demo</h2><p>Points, books and preferences stay in this browser. Choose Play online for account-based buzzer rooms. Practice opponents and tutor explanations are scripted examples.</p>
   <div class="row wrap"><a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
@@ -119,6 +119,7 @@ function render(){
   const views={home,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
   document.title=`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
+  else if(route==='live'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=onlineDesk(+a,+b)
   else if(route==='solo'&&(/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))))cleanup=solo(+a,Array.isArray(topics[b])?+b:null)
   else{
     if(!Object.hasOwn(views,route))route='home'

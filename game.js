@@ -3,6 +3,7 @@
 const crypto=require('node:crypto')
 const derive=require('node:util').promisify(crypto.scrypt)
 const challenges=require('./challenges')
+const buzzer=require('./buzzer')
 class GameError extends Error {}
 const check=(condition,message)=>{if(!condition)throw new GameError(message)}
 const prices=[0,0,0,0,40,70,100,150]
@@ -62,6 +63,7 @@ function createGame(accounts,state){
     }
   }
   function expire(now){
+    for(const room of rooms.values())buzzer.tick(room.desk,now)
     for(const [k,v] of limits)if(v.until<now)limits.delete(k)
     for(const p of players.values()){
       if(p.streams.size){for(const s of p.streams)s.write(': alive\n\n')}
@@ -96,7 +98,7 @@ function createGame(accounts,state){
   function snapshot(p){
     const r=p.room, run=r.run, task=run?.tasks[run.step]
     return {hosted:p.hosted,me:{...person(p),coins:p.coins,earned:p.earned,owned:p.owned,listed:!!p.listed},code:r.id,
-      members:r.members.map(person), game:r.game,level:r.level,chat:r.messages,
+      members:r.members.map(person), game:r.game,level:r.level,chat:r.messages,desk:buzzer.view(r.desk,p),
       requests:p===r.members[0]?[...r.pending].map(person):[],
       invites:[...p.invites].map(t=>({code:t.id,host:displayName(t.members[0])})),
       waiting:[...p.requests].map(t=>t.id),
@@ -123,6 +125,7 @@ function createGame(accounts,state){
     const old=p.room
     cancelRequests(p)
     old.members=old.members.filter(m=>m!==p)
+    if(old.desk)buzzer.remove(old.desk,p)
     if(!old.members.length){
       rooms.delete(old.id)
       for(const q of old.pending){q.requests.delete(old);emit(q)}
@@ -135,12 +138,15 @@ function createGame(accounts,state){
   function join(p,r){
     check(r&&r!==p.room&&rooms.has(r.id),'Room no longer available.')
     check(r.members.length<5,'Room is full.')
+    check(!p.room.desk&&buzzer.canJoin(r.desk),'The desk is playing or full. Leave any other desk first.')
+    check(!r.desk||p.uid,'Sign in to join a buzzer room.')
     check(!r.run&&!p.room.run,'Finish the current build before joining.')
     check(p.room.members.length===1,'Leave your current team first.')
     check(r.members.every(q=>!p.uid||p.uid!==q.uid),'This account is already in the room.')
     exit(p)
     r.members.push(p)
     p.room=r
+    if(r.desk)buzzer.add(r.desk,p)
     if(!hasProfile(p)&&r.game>1)r.game=0
     publish(r)
   }
@@ -183,7 +189,7 @@ function createGame(accounts,state){
         check(!p.room.members.some(m=>m.uid===user.id),'This account is already in this room.')
         // A second device takes over the existing seat, including an active team game.
         const previous=hosted&&[...players.values()].find(q=>q.uid===user.id)
-        if(previous&&(previous.room.members.length>1||previous.room.run||previous.requests.size||previous.invites.size)){
+        if(previous&&(previous.room.members.length>1||previous.room.desk||previous.room.run||previous.requests.size||previous.invites.size)){
           check(p.room.members.length===1&&!p.room.run,'Leave your current game or team before resuming this account.')
           drop(p)
           changeToken(previous,p.token)
@@ -220,10 +226,14 @@ function createGame(accounts,state){
   }
   async function action(p,b,ip){
     const r=p.room, host=r.members[0]===p
+    buzzer.tick(r.desk,Date.now())
     const requireHost=()=>check(host,'Only the host can do this.')
     const id=String(b.id||'').trim().toUpperCase()
     switch(b.action){
       case 'hello':break
+      case 'deskOpen':case 'deskStart':case 'deskNext':case 'deskBuzz':case 'deskAnswer':
+        buzzer.act(r,p,b,check,random)
+        break
       case 'register': case 'login':
         p=await auth(p,b,ip);break
       case 'logout':
@@ -255,6 +265,9 @@ function createGame(accounts,state){
         throttle(p.id+'/join',10,60000)
         const to=rooms.get(id)
         check(to&&to!==r,'Enter a different, active room code.')
+        check(!b.campus||to.desk,'Enter a buzzer room code.')
+        check(!r.desk&&buzzer.canJoin(to.desk),'The desk is playing or full. Leave any other desk first.')
+        check(!to.desk||p.uid,'Sign in to join a buzzer room.')
         check(r.members.length===1&&!r.run,'Leave your current game or team first.')
         check(to.members.length<5&&!to.run,'This room is playing or full.')
         check(to.pending.size<10&&p.requests.size<4,'Too many pending requests.')
@@ -271,6 +284,7 @@ function createGame(accounts,state){
         throttle(p.id+'/join',10,60000)
         const target=players.get(id)
         check(target&&target.room!==r,'Enter a friend’s player ID.')
+        check(!target.room.desk&&buzzer.canJoin(r.desk)&&(!r.desk||target.uid),'Room or player unavailable.')
         check(!r.run&&r.members.length<5&&!target.room.run&&target.room.members.length===1,'Room or player is busy.')
         check(target.invites.size<6,'Too many pending invitations.')
         target.invites.add(r);emit(target)
@@ -303,6 +317,7 @@ function createGame(accounts,state){
         break
       }
       case 'chat':{
+        if(b.room!==undefined)check(r.id===b.room,'The room has changed.')
         throttle(p.id+'/chat',8,10000)
         const message=String(b.text||'').trim().replace(/\s+/g,' ')
         check(message.length>0&&message.length<=220,'Messages can have up to 220 characters.')
@@ -319,6 +334,7 @@ function createGame(accounts,state){
         break
       case 'start':
         requireHost()
+        check(!r.desk,'Leave the buzzer room before starting a build.')
         check(!r.run,'A build is already in progress.')
         check(r.game<2||r.members.every(hasProfile),'Everyone needs an account for this game.')
         r.run={id:random(),team:r.members.length>1,step:0,tasks:challenges(r.game,r.level),wrong:new Set(),mistakes:new Set(),rewards:{},colors:[],by:[]}

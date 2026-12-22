@@ -23,7 +23,7 @@ module.exports=async function session(req,res){
     database??=postgres(process.env.DATABASE_URL||process.env.POSTGRES_URL||process.env.DATABASE_URL_UNPOOLED)
     const {result,cookie}=await play(database,body,token,ip)
     if(cookie)res.setHeader('Set-Cookie',`__Host-sv=${cookie}; HttpOnly; SameSite=Strict; Path=/; Secure`)
-    res.end(JSON.stringify(result))
+    res.end(JSON.stringify(result.desk?{...result,serverTime:Date.now()}:result))
   }catch(err){
     if(err instanceof GameError)return res.writeHead(400).end(JSON.stringify({error:err.message}))
     console.error('StudyVerse storage failure',String(err.code||err.name).slice(0,25))

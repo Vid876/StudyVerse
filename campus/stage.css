@@ -366,3 +366,40 @@
 @media(min-width:581px){
   .seat0 .bubble,.seat1 .bubble{width:clamp(170px,24cqw,315px)}
 }
+.onlineEntry{position:relative;min-height:calc(100dvh - 70px);display:grid;place-items:center;padding:28px 16px;isolation:isolate}
+.onlineEntry .scenery{z-index:-1;filter:brightness(.5)}
+.joinCard{width:min(460px,100%);min-width:0;display:grid;gap:20px;box-shadow:0 20px 80px #010e2db0;color:var(--ink);--muted:#43547b;--line:#d7e0f6;padding:clamp(20px,4vw,36px)}
+.joinCard h1{font-size:27px;overflow-wrap:anywhere}
+.joinCard small{color:#51648a}
+.joinCard .row button{flex-grow:1}
+.joinCard select,.joinCard input{background:#f6f8ff;min-height:45px}
+.joinCard form{min-width:0}
+#joinRoom{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:20px}
+#joinRoom input{text-transform:uppercase;letter-spacing:2px}
+#joinError:empty{display:none}
+#joinError{color:#ab1845;font-weight:600}
+.online .actor{pointer-events:none}
+.startCount{font-size:32px;color:#a1ecff;min-width:62px;text-align:center;border:2px solid #5379c6;border-radius:50%;line-height:58px}
+.online .empty{opacity:.52}
+.online .nameTag>b{max-width:12cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online .mine .nameTag{border-color:#77ebff;box-shadow:0 0 14px #4fe4fa65}
+.online .sceneTitle{max-width:65%;overflow-wrap:anywhere}
+.online .sceneTitle small{display:block}
+.online .nightBar .demo{background:#0a514a;color:#b5ffdd}
+.online .nightBar button[data-live=copy]{white-space:nowrap}
+.online .conversation #sendMsg{margin-top:12px}
+#admit{max-height:45%;overflow:auto}
+#admit .row.wrap{padding:12px;border-radius:12px;margin-bottom:10px;background:#18336a}
+#admit .primary{min-height:34px;padding:6px 14px}
+.online .rankRow b,.online .post b{overflow-wrap:anywhere}
+.online .result h2{overflow-wrap:anywhere}
+@media(max-width:580px){
+ .onlineEntry{min-height:calc(100dvh - 57px)}
+ .online .nightBar{gap:7px;padding-inline:7px}
+ .online .nightBar .nightBack{font-size:12px}
+ .online .nightBar .demo{font-size:10px;padding:5px}
+ .online .resultActions{gap:14px}
+ .online .sceneTitle{max-width:62%}
+ .online .nameTag>b{max-width:11cqw}
+}
+@media(max-width:390px){.playScene:not(.online) .nightBar .demo{display:none}}

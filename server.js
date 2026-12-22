@@ -38,7 +38,7 @@ const {sessions,action,throttle,createSession,emit,expire}=createGame({
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
 const assets=['index.html','classic.html','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
-  ...['hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+  ...['hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
@@ -85,7 +85,8 @@ const server=http.createServer(async(req,res)=>{
     }
     throttle(p.id,100,10000)
     p.last=Date.now()
-    res.end(JSON.stringify(await action(p,b,ip)))
+    const result=await action(p,b,ip)
+    res.end(JSON.stringify(result.desk?{...result,serverTime:Date.now()}:result))
   }catch(e){
     res.writeHead(400).end(JSON.stringify({error:e.code||e instanceof SyntaxError?'Could not process that request.':e.message}))
   }

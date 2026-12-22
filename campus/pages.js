@@ -3,7 +3,7 @@ let category=0,progressTab=0,tutorTopic=9,tutorLevel=1
 const filters=(items,action,index)=>`<div class="tabs">${items.map((label,i)=>btn(action+':'+i,label,'','',`aria-pressed="${index===i}"`)).join('')}</div>`
 function gamesPage(){
   return `<h1>Game Modes</h1><p class="sub">Play solo or share the desk with friends.</p>
-  <div class="modeGrid">${modes.map(([name,desc,glyph],i)=>btn(i===1?'go:room-0-0':'go:solo-'+i,`${icon(glyph,44)}<h3>${name}</h3><small>${desc}</small><b>Play</b>`,'mode')).join('')}</div>
+  <div class="modeGrid">${modes.map(([name,desc,glyph],i)=>btn(i===1?'go:live-0-0':'go:solo-'+i,`${icon(glyph,44)}<h3>${name}</h3><small>${desc}</small><b>Play</b>`,'mode')).join('')}</div>
   <h2 class="sectionTitle">Subject Master</h2><div class="subjects">${subjectList.map(([name,,t])=>btn('go:solo-5-'+t,icon('medal',25)+name,'subject')).join('')}</div>
   <h2 class="sectionTitle">Group study</h2><div class="previews">${[0,1,2,3].map(preview).join('')}</div>`
 }
@@ -13,7 +13,7 @@ function solo(mode,t){
   const tasks=bank.flatMap(i=>[0,1,2].map(n=>question(i,n))).slice(0,mode===0?10:mode===2?15:6)
   let pos=0,lives=3,points=0,end=performance.now()+60000,active=true,answered=false,correct=0
   app.innerHTML=`<main id="content" tabindex="-1" class="playScene solo"><div class="nightBar">${logo()}${btn('go:games',icon('back')+'Solo Play','nightBack')}${demo()}<span id="wallet">${money(profile.points)}</span></div>
-  <div class="soloLayout"><nav>${modes.map(([name,,glyph],i)=>btn(i===1?'go:room-0-0':'go:solo-'+i,icon(glyph)+name,i===mode?'selected':'')).join('')}</nav><section id="quiz"></section></div></main>`
+  <div class="soloLayout"><nav>${modes.map(([name,,glyph],i)=>btn(i===1?'go:live-0-0':'go:solo-'+i,icon(glyph)+name,i===mode?'selected':'')).join('')}</nav><section id="quiz"></section></div></main>`
   const quiz=$('quiz')
   function finish(){
     active=false
@@ -140,7 +140,7 @@ function leaderPage(){
   <div class="panel leaders">${ranking(dailyTab).map((r,i)=>`<div class="rankRow ${r.self?'self':''}">${i+1}${avatar(r.face)}<b>${r.self?'You · ':''}${esc(r.name)}</b>${money(r.points)}</div>`).join('')}</div>`
 }
 function friendsPage(){
-  return `<h1>Friends</h1><p class="sub">Demo classmates · Share one device in the study room.</p><div class="panel">${learners.slice(0,3).map((n,i)=>`<div class="rankRow">${avatar(i)}<b>${n}</b>${btn('go:room-0-0','Study together','soft')}</div>`).join('')}</div>`
+  return `<h1>Friends</h1><div class="sub">Invite friends with a room code. ${btn('go:live-0-0','Play online','primary')}<h2 class="sectionTitle">Practice classmates</h2></div><div class="panel">${learners.slice(0,3).map((n,i)=>`<div class="rankRow">${avatar(i)}<b>${n}</b>${btn('go:room-0-0','Study together','soft')}</div>`).join('')}</div>`
 }
 function pageAction(action,key){
   const i=+key,book=books[i]

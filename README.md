@@ -1,6 +1,8 @@
 # StudyVerse
 
-[Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [open the four-player buzzer room](https://studyverse-self.vercel.app/#room-0-0). The [campus demo](campus/DEMO.md) includes six animated study rooms and a browser-only profile. Players share one device. Chat is for discussion and each player has a red buzzer to claim a turn.
+[Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [play online](https://studyverse-self.vercel.app/#live-0-0). Sign in with a separate StudyVerse account on each device. Choose **Create room**, share the six-character code and accept requests from up to three friends. The host starts the round. Each player can press only their own buzzer. The server gives the first successful claimant up to eight seconds to answer and awards 20 round points for a correct answer. Chat is for discussion only.
+
+The [practice demo](campus/DEMO.md) includes six animated study rooms and a browser-only profile. Practice uses seat 4 against three scripted players. Online room scores are separate from demo progress and Classic balances.
 
 [Open StudyVerse Classic](https://studyverse-self.vercel.app/classic.html) for existing accounts, cloud saves and rooms of up to five players. It is also available from campus Settings. The instructions below cover Classic and its separate local edition.
 

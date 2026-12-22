@@ -72,20 +72,49 @@ function answerIndex(value){
   const letter=value.trim().match(/^(?:option\s+)?([a-d])$/i)?.[1]
   return letter?'ABCD'.indexOf(letter.toUpperCase()):-1
 }
-// One device, four seats. All dialogue and optional opponents run locally.
+function answerControls(i,name,options,choose){
+  const bot=!choose
+  const pad=$('answerPad')
+  pad.innerHTML=`<div class="turnHead" role="status">${avatar(i)}
+    <strong>${name}’s turn</strong><small>SEAT ${i+1}</small></div>
+    <div class="answers">${options.map((v,j)=>`<button type="button" ${bot?'disabled':''}><b>${'ABCD'[j]}</b>${esc(v)}</button>`).join('')}</div>
+    ${bot?`<p class="thinking">${name} is choosing an answer…</p>`:
+    `<form id="submitChoice">
+      <label for="choiceLetter">Tap an option or type</label>
+      <input id="choiceLetter" aria-label="Answer for ${name}" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="8" placeholder="A–D">
+      <button class="primary" disabled>Submit</button>
+    </form>`}`
+  if(bot)return
+  const buttons=pad.querySelectorAll('.answers button')
+  const form=$('submitChoice'),letter=$('choiceLetter')
+  buttons.forEach((button,j)=>button.onclick=()=>choose(j))
+  letter.oninput=()=>{
+    const choice=answerIndex(letter.value)
+    buttons.forEach((button,j)=>button.classList.toggle('picked',j===choice))
+    form.querySelector('button').disabled=choice<0
+  }
+  form.onsubmit=e=>{
+    e.preventDefault()
+    choose(answerIndex(letter.value))
+  }
+  // Keep the on-screen keyboard closed until a mobile player asks to type.
+  if(matchMedia('(pointer:fine)').matches)letter.focus({preventScroll:true})
+  else $('board').focus({preventScroll:true})
+}
+// Practice always reserves seat 4 for this device. The other three seats are scripted.
 function desk(h,t){
   const hall=halls[h], seats=[120,95,80,65],scores=[0,0,0,0],messages=[]
   let topic=t,tab=0,round=-1,phase='lounge',q,buzzer,winner=-1,started=0,botAt=0
-  let scripted=false,turn=0,speechTimer,replyTimer,botTimer,respond=true
+  let turn=0,speechTimer,replyTimer,botTimer,respond=true
   const who=i=>i===3?`You (${esc(learners[i])})`:learners[i]
   const seatHTML=i=>`<div class="seat seat${i}" id="seat${i}" style="--suit:${clothes[i===3?profile.shirt:i]}">
     <div class="bubble" hidden></div>
-    <button class="actor" data-seat="${i}" aria-label="Ask as ${who(i)}">${student(i,'seat')}</button>
+    <button class="actor" data-seat="${i}" aria-label="${i===3?'Discuss as yourself':'Sample question from '+who(i)}">${student(i,'seat')}</button>
     <span class="nameTag">${who(i)}<span>${art('coin',15)}<b id="pts${i}">${seats[i]}</b></span></span>
     <button class="buzzer" data-buzz="${i}" aria-label="Red buzzer for ${who(i)}, key ${i+1}">${i+1}</button></div>`
   app.innerHTML=`<main id="content" tabindex="-1" class="playScene" style="--hue:${hall[4]}">
     <div class="nightBar">${logo()}${btn('go:rooms',icon('back',18)+'Live Room','nightBack')}<span class="barLabel">${hall[0]}</span>
-    ${demo()}${btn('go:campus',icon('map',18)+'Campus','nightBack campusLink')}${btn('go:rooms','Leave Room','leave')}</div>
+    <span class="demo">Practice · 4</span>${btn('go:live-'+h+'-'+t,'Play online','nightBack')}${btn('go:rooms','Leave Room','leave')}</div>
     <div class="roomLayout"><div class="deskArea">
     <div class="scene"><div class="scenery" style="${scenery(h)}"></div>
     <div class="sceneTitle"><strong id="topicName"></strong><small id="unitName"></small></div>
@@ -99,7 +128,7 @@ function desk(h,t){
       <p id="chatHint">Discussion only · Submit answers at the desk.</p>
       <div id="feed" role="log" aria-label="Study room conversation"></div>
       <div id="composer"><div class="chatTools">
-      <label>Speak as <select id="speaker">${selectOptions(learners,3)}</select></label>
+      <span>Seat 4 · You</span>
       <label><input type="checkbox" id="autoPeer" checked> Demo replies</label></div>
       <button id="suggest"></button>
       <form id="sendMsg"><input maxlength="160" autocomplete="off" required placeholder="Discuss in English..." aria-label="Message in English"><button aria-label="Send message">${icon('send',18)}</button></form></div>
@@ -162,7 +191,7 @@ function desk(h,t){
   function buzzers(){
     for(let i=0;i<4;i++){
       const seat=$('seat'+i)
-      const ready=phase==='playing'&&buzzer.eligible(i)&&(!scripted||i===3)
+      const ready=phase==='playing'&&buzzer.eligible(i)&&i===3
       seat.querySelector('.buzzer').disabled=!ready
       seat.classList.toggle('pressed',phase==='playing'&&buzzer.active?.seat===i)
       seat.classList.toggle('locked',phase==='playing'&&!ready&&buzzer.active?.seat!==i)
@@ -173,7 +202,7 @@ function desk(h,t){
     phase='lounge';buzzers()
     showTopic()
     $('centreLabel').textContent='Open activity'
-    screen.innerHTML=`<div class="brief"><div><small>STUDY GROUP · 4 SEATS</small><h2>Learn together</h2><p>Tap a learner to ask a question or the glowing book to start a buzzer round.</p></div><button class="primary" id="openDesk">${icon('book')}Open activity</button></div>`
+    screen.innerHTML=`<div class="brief"><div><small>PRACTICE · YOU + 3 DEMO PLAYERS</small><h2>Learn together</h2><p>Your buzzer is 4. Choose Play online for a room with friends on other devices.</p></div><button class="primary" id="openDesk">${icon('book')}Open activity</button></div>`
     $('openDesk').onclick=setup
   }
   function setup(){
@@ -184,11 +213,10 @@ function desk(h,t){
     $('centreLabel').textContent='Shared screen'
     screen.innerHTML=`<div class="config"><div class="row"><h2>Shared activity</h2><button id="discuss">Back to discussion</button></div>
     <div class="row wrap"><label>Topic<select id="topic">${hall[5].map(k=>`<option value="${k}" ${k===topic?'selected':''}>${topics[k][0]} · ${topics[k][1]}</option>`).join('')}</select></label>
-    <label>Players<select id="opponents"><option>4 on this device</option><option ${scripted?'selected':''}>You + 3 demo players</option></select></label>
+    ${btn('go:live-'+h+'-'+topic,'Play online','nightBack','Play online on separate devices','id="switchLive"')}
     <button id="startRound" class="primary">Start round ${icon('play',16)}</button></div>
-    <p>Press your red buzzer first (1–4). You have 8 seconds to tap an option or type A–D and submit. Each correct answer earns 20 points.</p></div>`
-    $('topic').onchange=e=>{topic=+e.target.value;intro()}
-    $('opponents').onchange=e=>{scripted=e.target.selectedIndex===1}
+    <p>Practice against three demo players. Press your red buzzer (4). You have 8 seconds to tap an option or type A–D and submit. Each correct answer earns 20 points.</p></div>`
+    $('topic').onchange=e=>{topic=+e.target.value;$('switchLive').dataset.action='go:live-'+h+'-'+topic;intro()}
     $('startRound').onclick=next
     $('discuss').onclick=lounge
     screen.focus({preventScroll:true})
@@ -225,7 +253,7 @@ function desk(h,t){
     $('answerPad').innerHTML=`<div class="waiting" role="status">
       <div class="signal">${icon('lock',22)}</div>
       <div><strong>${esc(reason||'Know the answer? Buzz in!')}</strong>
-      <p>${scripted?'Your red buzzer is 4.':'Tap your red buzzer or press 1–4.'} Only the first player to buzz gets the options.</p></div></div>`
+      <p>Your red buzzer is 4. Only the first player to buzz gets the options.</p></div></div>`
     buzzers()
     botAt=performance.now()+3300+Math.random()*3400
     updateTime()
@@ -242,38 +270,14 @@ function desk(h,t){
     speak(i,'I’ve got this one!',1600)
     buzzers()
     updateTime()
-    const bot=scripted&&i!==3
+    const bot=i!==3
     const name=esc(learners[i])
     $('centreLabel').textContent=learners[i]+'’s turn'
-    const pad=$('answerPad')
-    pad.innerHTML=`<div class="turnHead" role="status">${avatar(i)}
-      <strong>${name}’s turn</strong><small>SEAT ${i+1}</small></div>
-      <div class="answers">${q.options.map((v,j)=>`<button type="button" ${bot?'disabled':''}><b>${'ABCD'[j]}</b>${esc(v)}</button>`).join('')}</div>
-      ${bot?`<p class="thinking">${name} is choosing an answer…</p>`:
-      `<form id="submitChoice">
-        <label for="choiceLetter">Tap an option or type</label>
-        <input id="choiceLetter" aria-label="Answer for ${name}" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="8" placeholder="A–D">
-        <button class="primary" disabled>Submit</button>
-      </form>`}`
+    answerControls(i,name,q.options,bot?null:j=>answer(claim,j))
     if(bot){
       botTimer=setTimeout(()=>answer(claim,Math.random()<.66?q.options.indexOf(q.answer):q.options.findIndex(v=>v!==q.answer)),1450)
       return
     }
-    const buttons=pad.querySelectorAll('.answers button')
-    const form=$('submitChoice'),letter=$('choiceLetter')
-    buttons.forEach((button,j)=>button.onclick=()=>answer(claim,j))
-    letter.oninput=()=>{
-      const choice=answerIndex(letter.value)
-      buttons.forEach((button,j)=>button.classList.toggle('picked',j===choice))
-      form.querySelector('button').disabled=choice<0
-    }
-    form.onsubmit=e=>{
-      e.preventDefault()
-      answer(claim,answerIndex(letter.value))
-    }
-    // Keep the on-screen keyboard closed until a mobile player asks to type.
-    if(matchMedia('(pointer:fine)').matches)letter.focus({preventScroll:true})
-    else screen.focus({preventScroll:true})
     frameDesk()
   }
   function answer(claim,index){
@@ -309,7 +313,6 @@ function desk(h,t){
       <button id="explainAnswer">${icon('chat',17)}Explain in chat</button></div></div>`
     $('nextQuestion').onclick=next
     $('explainAnswer').onclick=()=>{
-      if(i>=0&&(!scripted||i===3))$('speaker').value=i
       showTab(0)
       $('sendMsg').elements[0].focus()
     }
@@ -330,14 +333,14 @@ function desk(h,t){
     if(status==='end')return resolve(-1)
     if(status==='timeout')return openFloor('Time’s up. Another player can buzz in!')
     updateTime()
-    if(scripted&&!buzzer.active&&now>=botAt){
+    if(!buzzer.active&&now>=botAt){
       const i=mixed([0,1,2]).find(k=>buzzer.eligible(k))
       if(i===undefined)botAt=Infinity
       else buzz(i)
     }
   }
   function manualBuzz(i){
-    if(!scripted||i===3)buzz(i)
+    if(i===3)buzz(i)
   }
   function keydown(e){
     if(phase!=='playing'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
@@ -367,8 +370,7 @@ function desk(h,t){
       return manualBuzz(+key)
     }
     if(e.type==='click'&&seat!==undefined){
-      $('speaker').value=seat
-      if(!respond||phase==='playing'||phase==='resolved'){
+      if(+seat===3||!respond||phase==='playing'||phase==='resolved'){
         showTab(0)
         $('sendMsg').elements[0].focus()
         return
@@ -380,7 +382,7 @@ function desk(h,t){
   $('centre').onclick=setup
   $('chatTab').onclick=()=>showTab(0);$('scoreTab').onclick=()=>showTab(1)
   $('suggest').onclick=()=>{
-    const i=+$('speaker').value
+    const i=3
     if(phase==='resolved')ask(i,$('suggest').textContent)
     else ask(i,...intros[topic])
   }
@@ -390,7 +392,7 @@ function desk(h,t){
     const input=e.target.elements[0],text=input.value.trim()
     if(!text)return
     if(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(text)){toast('Use English for this study room.');return}
-    ask(+$('speaker').value,text)
+    ask(3,text)
     input.value=''
     if(innerWidth<=850){input.blur();window.scrollTo(0,0)}
   }

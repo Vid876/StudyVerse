@@ -3,6 +3,7 @@
 const crypto=require('node:crypto')
 const {setTimeout:pause}=require('node:timers/promises')
 const {createGame,GameError,random,check}=require('./game')
+const buzzer=require('./buzzer')
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex')
 
 // Each request owns an isolated copy of active rooms. Only login/registration
@@ -71,7 +72,8 @@ async function play(store,body,token,ip){
     // frequently than the game UI to avoid a write on every poll.
     const views={}
     for(const [key,q] of game.sessions){
-      views[key]={refresh:q.last+(q.room.members.length>1?60000:240000),view:game.snapshot(q)}
+      const heartbeat=q.last+(q.room.members.length>1?60000:240000)
+      views[key]={refresh:Math.min(heartbeat,buzzer.due(q.room.desk)),view:game.snapshot(q)}
     }
     const next={version,world:game.exportState(),views,...accounts.pending()}
     if(await store.commit(next)){
