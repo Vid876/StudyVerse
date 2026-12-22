@@ -95,13 +95,15 @@ const historyRows=()=>profile.events.map(item=>`<div class="row event"><span>${e
 function booksPage(){
   const reward=route==='rewards'
   const cats=['All','School','Competitive Exams','Programming','Study Material','Unlocked']
-  return `<div class="row wrap"><h1>${reward?'Rewards Store':'E-Books'}</h1><div class="row"><b class="balance">${money(profile.points)}</b>${btn('history','History','soft')}</div></div>
-    <p class="sub">Earn points and unlock short study guides. Redeemed books stay in this browser.</p>
-    ${passBanner()}${filters(cats,'filter',category)}
+  const header=account?`<div class="row wrap"><h1>${reward?'Rewards Store':'E-Books'}</h1><div class="row"><b class="balance">${money(profile.points)}</b>${btn('history','History','soft')}</div></div>
+    <p class="sub">Earn points and unlock short study guides. Redeemed books stay in this browser.</p>`:
+    '<h1>E-Books</h1><p class="sub">Browse study guides. Read free titles here or sign in to unlock more with points.</p>'
+  return `${header}${passBanner()}${filters(account?cats:cats.slice(0,-1),'filter',category)}
     <div class="bookGrid">${books.map(([title,cat,desc,cost,color],i)=>{
-      const owned=profile.books.includes(i)||cost===0||account.benefits.includes(i)&&account.premium>Date.now()
+      const owned=cost===0||account&&(profile.books.includes(i)||account.benefits.includes(i)&&account.premium>Date.now())
       if(category&&!(category===5?owned:cats[category]===cat))return ''
-      return `<section class="panel bookCard"><div class="cover" style="--cover:${color}">${icon(i===4||i===5?'rover':'book',30)}</div><div><h3>${title}</h3><small>${desc}</small></div><b>${owned?'Unlocked':money(cost)}</b>${btn((owned?'read:':'redeem:')+i,owned?'Read':'Get Now','primary')}</section>`
+      const action=owned?btn('read:'+i,'Read','primary'):account?btn('redeem:'+i,'Get Now','primary'):btn('access:books','Sign in','primary')
+      return `<section class="panel bookCard"><div class="cover" style="--cover:${color}">${icon(i===4||i===5?'rover':'book',30)}</div><div><h3>${title}</h3><small>${desc}</small></div><b>${owned?account?'Unlocked':'Free':money(cost)}</b>${action}</section>`
     }).join('')||'<p>No books here yet.</p>'}</div>
     ${reward?`<h2 class="sectionTitle">Your Badges</h2>${badges()}`:'<div id="libraryFiles"></div>'}`
 }
@@ -109,7 +111,7 @@ async function refreshGuides(){
   const start=route
   try{
     const {profile:p}=await portal('me')
-    if(!p){account=null;render();return}
+    if(!p){clearStudent();render();return}
     if(!account||account.actor!==p.actor||route!==start)return
     account=p
     $('content').innerHTML=booksPage()

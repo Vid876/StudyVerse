@@ -240,7 +240,7 @@ function onlineDesk(h,t){
       const next=await response.json()
       if(closed||seq!==epoch)return
       if(!response.ok){
-        if(next.error==='Sign in to continue.'){account=null;render();return}
+        if(next.error==='Sign in to continue.'){clearStudent();render();return}
         if(poll||response.status>=500)throw Error('Unavailable')
         message(next.error||'Try again.')
         retry=true

@@ -5,6 +5,30 @@
 .welcome p,.welcome small{color:#dbe3ff}
 .welcome small,.ownerSide small,.officeMain header small{font-size:12px;letter-spacing:1.4px;font-weight:700}
 .welcome a{color:white;text-decoration:none;font-weight:650}
+.welcome .gateBack{display:inline-flex;align-items:center;gap:7px;align-self:flex-start}
+.gateContext{color:#5035bb;background:#edeaff;font-size:14px;font-weight:600;border-radius:10px;padding:10px 14px;margin-bottom:16px}
+.guestTools a{white-space:nowrap;text-decoration:none;font-weight:650}
+.guestTools a:not(.primary):hover,.gateBack:hover{text-decoration:underline}
+.guestTools .primary{display:inline-flex;align-items:center}
+.quickStart{border-radius:18px;background:linear-gradient(135deg,#e4f0ff,#eae5ff);padding:clamp(18px,2vw,30px);display:flex;flex-direction:column;gap:12px;justify-content:center}
+.quickStart small{color:#5445a4;font-size:11px;letter-spacing:1.2px;font-weight:750}
+.quickStart p{font-size:14px;color:#394e70}
+@media(min-width:761px){.welcome .gateBack{order:4}}
+@media(max-width:850px){
+ .quickStart{margin-top:14px;display:grid;grid-template-columns:1fr auto;align-items:center;padding:16px}
+ .quickStart p{display:none}
+ .guestTools{gap:12px}
+}
+@media(max-width:480px){
+ .guestTools a{font-size:13px}
+ .guestTools .primary{padding:8px 12px;min-height:38px}
+ .guestTools{gap:9px}
+ .quickStart .primary{padding:8px 12px}
+}
+@media(max-width:365px){
+ .topbar:has(.guestTools) .brand{font-size:0;gap:0}
+ .quickStart .stat svg{display:none}
+}
 .gateArt{background:#c8defa url(hero.png) 85% center/cover;aspect-ratio:2/1;border-radius:24px;box-shadow:0 15px 32px #060f3336}
 .gateMain{display:grid;place-items:center;padding:32px clamp(24px,5vw,100px);background:linear-gradient(150deg,#fff,#f6f8ff)}
 .gateForm{width:min(615px,100%);min-width:0}

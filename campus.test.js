@@ -73,6 +73,35 @@ test('each campus entrance leads to a populated room with three playable questio
   for(const book of books)for(const topic of book[5])assert(topics[topic])
   assert.match(peerReply('What is an array?',0),/index is 0/)
 })
+test('visitors can browse without a profile and their selected game is remembered at sign-in',async()=>{
+  const nodes={},session=new Map(),location={hash:'',protocol:'http:'}
+  const classList={remove(){},toggle(){}}
+  const document={addEventListener(){},documentElement:{classList},getElementById:id=>nodes[id]??={classList,focus(){},close(){}}}
+  const sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)}
+  const context=vm.createContext({window:{addEventListener(){},scrollTo(){}},location,document,sessionStorage,
+    AbortSignal,fetch:async()=>({ok:true,json:async()=>({profile:null,mail:false})})})
+  const scripts=[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(name=>!name.endsWith('brand.js'))
+  for(const file of scripts)await vm.runInContext(read(file),context,{filename:file})
+  const view=key=>{
+    location.hash='#'+key
+    vm.runInContext('render()',context)
+    return nodes.app.innerHTML
+  }
+  assert.match(nodes.app.innerHTML,/Explore Campus/)
+  assert.match(nodes.app.innerHTML,/href="#signup"/)
+  assert.doesNotMatch(nodes.app.innerHTML,/entryForm|Total Points|Vidya|My Progress/)
+  assert.match(view('games'),/Game Modes/)
+  assert.match(view('rooms'),/Choose Your Room/)
+  assert.match(view('books'),/Browse study guides/)
+  for(const key of ['room-1-1','solo-0','live-0-0','practice','progress','settings']){
+    assert.match(view(key),/Create your account/)
+    assert.match(view('login'),/Welcome back/)
+    assert.equal(session.get('studyReturn'),key)
+    assert.match(view('home'),/Quick Quiz/)
+    assert.equal(session.has('studyReturn'),false)
+  }
+  assert.match(view('unknown'),/Explore Campus/)
+})
 test('the local entry serves the complete demo and keeps the classic page and private sources separate',async t=>{
   const server=require('./server')
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))

@@ -15,7 +15,7 @@ const passButton=(key,label,style='primary')=>`<button type="button" data-pass="
 function priceCards(state){
   const {plans,order,history,until}=state
   const active=until>Date.now()
-  const guides=(account.guides||[]).map(i=>esc(books[i][0])).join(', ')
+  const guides=(account?.guides||state.guides||[]).map(i=>esc(books[i][0])).join(', ')
   const paid=plans.map((p,index)=>{
     const saving=plans[0].amount*3-p.amount
     return `<article class="panel priceCard ${index?'termCard':''}"><div class="row wrap"><h3>Plus · ${p.days} days</h3>${index&&saving>0?`<span class="passTag">Save ${passCost(saving)}</span>`:''}</div>
@@ -26,7 +26,7 @@ function priceCards(state){
   }).join('')
   const orders=history.map(item=>`<div class="pastOrder"><div><b>${item.days}-day pass · ${passCost(item.amount)}</b><p>${esc(item.id)} · ${passDate(item.created)}</p></div>
     <b>${item.state==='refunded'?'Refund recorded':item.state==='declined'?'Not verified · contact support':item.expires>Date.now()?'Active until '+passDate(item.expires):'Ended '+passDate(item.expires)}</b></div>`).join('')
-  return `<div class="row wrap"><h1>StudyVerse Plus</h1>${passButton('refresh',icon('calendar',16)+'Refresh status','soft')}</div>
+  return `<div class="row wrap"><h1>StudyVerse Plus</h1>${account?passButton('refresh',icon('calendar',16)+'Refresh status','soft'):''}</div>
     <p class="sub">Choose a fixed period. No automatic renewals. Your study rooms and games stay free.</p>
     ${order?checkoutCard(order,state.payee):''}
     ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>Plus is active</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.</p></div>${btn('go:practice','Practise & view report','primary')}</div>`:''}
@@ -97,6 +97,13 @@ function membershipView(view){
     }finally{busy=false;root.removeAttribute('aria-busy')}
   }
   async function load(op='shop',fields={}){
+    if(!account&&view==='plans'){
+      const catalog=await portal('catalog')
+      if(closed)return
+      state={...catalog,order:null,history:[],until:0}
+      show(priceCards(state))
+      return
+    }
     if(view==='practice'){
       const {profile:p}=await portal('me')
       if(closed)return
@@ -119,6 +126,11 @@ function membershipView(view){
     }
   }
   function choose(id){
+    if(!account){
+      sessionStorage.setItem('studyReturn','plans')
+      go('signup')
+      return
+    }
     const plan=state.plans.find(p=>p.id===id)
     popup('StudyVerse Plus · '+plan.days+' days',`<form method="post" id="passConsent" class="stack">
       <p>Pay <b>${passCost(plan.amount)}</b> once by UPI. Access starts after manual verification and ends after ${plan.days} days. No auto-renewal.</p>

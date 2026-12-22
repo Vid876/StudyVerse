@@ -41,6 +41,16 @@ function client(office=false){
   }
   return call
 }
+test('guests can see public prices but cannot play, order or read private data',async()=>{
+  const visitor=client()
+  const catalog=await visitor('catalog')
+  assert.deepEqual(Object.keys(catalog).sort(),['guides','plans'])
+  assert.deepEqual(catalog.plans.map(p=>p.amount),[9900,24900])
+  for(const op of ['room','shop','order','reportPayment','report','startPractice','preferences','dashboard']){
+    await assert.rejects(visitor(op),/Sign in to continue/)
+  }
+  assert.equal((await visitor('me')).profile,null)
+})
 test('account registration, private owner controls, benefits, cash ledger and publication',async()=>{
   const operator=client(true),student=client(),anonymous=client()
   assert.equal((await anonymous('me')).profile,null)

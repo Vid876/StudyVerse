@@ -3,6 +3,8 @@ const selectOptions=(list,i)=>list.map((v,n)=>`<option value="${n}" ${i===n?'sel
 const menu=[
   ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['plans','StudyVerse Plus','star'],['settings','Settings','gear']
 ]
+const publicPages=['home','campus','rooms','games','tutor','books','plans']
+const navigation=()=>account?menu:menu.filter(([id])=>publicPages.includes(id))
 const money=n=>`${art('coin',21)} ${n.toLocaleString('en-IN')}`
 let localKey=''
 function initialProfile(){return {points:1240,earned:1240,shirt:3,books:[],events:[],stats:{},name:'Vidya',motion:true}}
@@ -34,12 +36,14 @@ function go(key){
 }
 function demo(){return '<span class="demo">Local demo</span>'}
 function shell(body){
-  const side=`<aside id="sidebar">${logo()}<nav aria-label="StudyVerse">${menu.map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
-    ${btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser')}</aside>`
+  const side=`<aside id="sidebar">${logo()}<nav aria-label="StudyVerse">${navigation().map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
+    ${account?btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser'):''}</aside>`
+  const tools=account?btn('alerts',icon('bell',22),'square bell','Notifications')+btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile'):
+    '<a href="#login">Sign in</a><a href="#signup" class="primary">Sign up</a>'
   const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
   <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StudyVerse"><div id="results" hidden></div></form>
-  <div class="tools">${btn('alerts',icon('bell',22),'square bell','Notifications')}${btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile')}</div></div>`
-  app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
+  <div class="tools${account?'':' guestTools'}">${tools}</div></div>`
+  app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account?.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
 }
 function levelProgress(){return 760+profile.earned-1240}
 function level(){return 5+Math.floor(levelProgress()/2000)}
@@ -58,10 +62,11 @@ const subjectList=[['Mathematics',1,1],['Physics',2,2],['Chemistry',2,7],['Biolo
 const exams=[['JEE',2,2],['NEET',3,3],['UPSC',4,4],['SSC',4,11],['Railway',4,10],['Banking',4,11]]
 function home(){
   const chips=(list)=>list.map(([label,h,t],i)=>btn(`go:room-${h}-${t}`,label,'chip chip'+i)).join('')
-  return `<div class="heroRow"><section class="hero"><div><h1>Hello, ${esc(profile.name)}! <span class="wave">👋</span></h1>
-    <h3>Learn. Play. Grow Together!</h3><p>Play games and earn rewards.</p>
+  return `<div class="heroRow"><section class="hero"><div><h1>${account?`Hello, ${esc(profile.name)}! <span class="wave">👋</span>`:'StudyVerse'}</h1>
+    <h3>Learn. Play. Grow Together!</h3><p>${account?'Play games and earn rewards.':'Explore study rooms and play quizzes with friends.'}</p>
     ${btn('go:campus',icon('map',18)+'Explore Campus'+icon('arrow',17),'primary')}</div></section>
-    <section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section></div>
+    ${account?`<section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section>`:
+      `<section class="quickStart"><div class="stat">${art('gold',43)}<div><small>60 SECONDS</small><h2>Quick Quiz</h2></div></div><p>How many questions can you solve in a minute?</p>${btn('go:solo-0','Play now '+icon('arrow',16),'primary')}</section>`}</div>
     <div class="shortcutGrid">${shortcuts.map(([img,title,desc,label,action,cls])=>`<section class="shortcut ${cls}">${art(img,54)}<h3>${title}</h3><p>${desc}</p>${btn(action,label,'primary')}</section>`).join('')}</div>
     ${passBanner()}<div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
     <section><h2>Popular Exams</h2><div class="chips examChips">${chips(exams)}${btn('go:rooms','More '+icon('arrow',14),'chip')}</div></section></div>
@@ -94,7 +99,7 @@ function settingsPage(){
   <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
-  const items=[...menu,...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
+  const items=[...navigation(),...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
   return items.filter(([,name])=>name.toLowerCase().includes(q.trim().toLowerCase())).slice(0,7)
 }
 function render(){
@@ -105,13 +110,19 @@ function render(){
   const [key,a,b]=location.hash.slice(1).split('-')
   route=key||'home'
   if(route==='admin'){location.replace('/admin');return}
-  if(!account||route==='reset'){
-    if(!['home','signup','login','forgot','reset'].includes(route))sessionStorage.setItem('studyReturn',location.hash.slice(1))
+  const authPage=['signup','login','forgot','reset'].includes(route)
+  const privatePage=['solo','room','live','practice','progress','friends','leaders','rewards','settings'].includes(route)
+  if(route==='reset'||(!account&&(authPage||privatePage))){
+    if(privatePage)sessionStorage.setItem('studyReturn',location.hash.slice(1))
     gate()
+    window.scrollTo(0,0)
+    $('content').focus({preventScroll:true})
     return
   }
+  if(!account)sessionStorage.removeItem('studyReturn')
+  if(!account&&!publicPages.includes(route))route='home'
   const views={home,plans:plansPage,practice:practicePage,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
-  document.title=`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
+  document.title=!account&&route==='home'?'StudyVerse | Live study rooms, maths quizzes and coding practice':`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
   else if(route==='live'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=onlineDesk(+a,+b)
   else if(route==='solo'&&(/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))))cleanup=solo(+a,Array.isArray(topics[b])?+b:null)
@@ -121,7 +132,7 @@ function render(){
     if(route==='plans'||route==='practice')cleanup=membershipView(route)
     if(route==='campus')cleanup=walk()
     if(route==='tutor')initTutor()
-    if(route==='books'||route==='rewards')refreshGuides()
+    if(account&&(route==='books'||route==='rewards'))refreshGuides()
   }
   window.scrollTo(0,0)
   $('content')?.focus({preventScroll:true})
@@ -150,6 +161,7 @@ document.addEventListener('submit',e=>{
   }
 })
 document.addEventListener('click',e=>{
+  if(!account&&e.target.closest('.guestTools a')&&route!=='home')sessionStorage.setItem('studyReturn',route)
   if(e.target.closest('.skip')){e.preventDefault();$('content').focus();return}
   if(!e.target.closest('#searchForm')&&$('results'))$('results').hidden=true
   const button=e.target.closest('[data-action]')
@@ -157,6 +169,7 @@ document.addEventListener('click',e=>{
   const [action,key]=button.dataset.action.split(':')
   switch(action){
     case 'go':go(key);break
+    case 'access':sessionStorage.setItem('studyReturn',key);go('login');break
     case 'close':modal.close();break
     case 'resetDemo':popup('Reset local demo?',`<p>This clears this browser’s demo purchases, points, preferences and progress. The original accounts and study files stay untouched.</p>${btn('resetConfirmed','Reset this demo','primary')} ${btn('close','Cancel','soft')}`);break
     case 'resetConfirmed':localStorage.removeItem(localKey);useProfile(account);render();toast('Demo profile reset.');break

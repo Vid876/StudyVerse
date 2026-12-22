@@ -4,7 +4,7 @@ const derive=require('node:util').promisify(crypto.scrypt)
 const {GameError,check,random}=require('./game')
 const {roomAction}=require('./study-rooms')
 const {adminAuth}=require('./admin-auth')
-const {createSales,newID}=require('./sales')
+const {createSales,newID,plans}=require('./sales')
 const {practice}=require('./practice')
 const day=86400000
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
@@ -135,6 +135,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       return {result:{ok:true}}
     }
     if(b.action==='portal'&&['forgot','reset'].includes(b.op))return {result:await recovery(b,ip)}
+    if(b.action==='portal'&&b.op==='catalog')return {result:{plans,guides:(await settings()).books}}
     const p=await identity(token,b.action==='portal'&&b.op==='room')
     if(b.action==='portal'&&b.op==='me')return {result:{profile:p?await profile(p):null,mail:enabled()}}
     check(p,'Sign in to continue.')
