@@ -194,6 +194,36 @@ test('public pricing, the order summary and receipts agree on all periods and le
   assert.equal(run("passTerm({days:30,plan:'plus30'},plans)"),'30 days')
   assert.equal(run("passTerm({days:90,plan:'plus90'},plans)"),'90 days')
 })
+test('footer opens mobile groups independently and restores all links on wide screens',()=>{
+  const changes=[],panels=[]
+  const media={matches:true,addEventListener(type,fn){if(type==='change')changes.push(fn)}}
+  const footer={querySelectorAll(){
+    for(const [,title,id] of this.innerHTML.matchAll(/<h2>(\w+)<\/h2>\s*<div class="svLinks" id="(\w+)">/g)){
+      const heading={textContent:title,replaceChildren(button){this.button=button}}
+      panels.push({id,previousElementSibling:heading,parentElement:{scrollIntoView(){}}})
+    }
+    return panels
+  }}
+  const document={getElementById:()=>footer,createElement:()=>({
+    setAttribute(key,value){this[key]=value},getAttribute(key){return this[key]}
+  })}
+  vm.runInNewContext(read('campus/brand.js'),{document,window:{matchMedia:()=>media}})
+  const buttons=panels.map(p=>p.previousElementSibling.button)
+  assert.deepEqual(buttons.map(b=>b.textContent),['Learn','Company','Contact'])
+  assert.deepEqual(buttons.map(b=>b['aria-controls']),panels.map(p=>p.id))
+  assert(panels.every(p=>p.hidden))
+  buttons[0].onclick()
+  buttons[2].onclick()
+  buttons[0].onclick()
+  assert.deepEqual(panels.map(p=>p.hidden),[true,true,false])
+  assert.deepEqual(buttons.map(b=>b['aria-expanded']),['false','false','true'])
+  media.matches=false
+  changes.forEach(fn=>fn())
+  assert(panels.every(p=>!p.hidden))
+  media.matches=true
+  changes.forEach(fn=>fn())
+  assert.deepEqual(panels.map(p=>p.hidden),[true,true,false])
+})
 test('the local entry serves the complete demo and keeps the classic page and private sources separate',async t=>{
   const server=require('./server')
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))

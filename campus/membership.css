@@ -75,6 +75,10 @@
  .priceCard p,.priceCard button{font-size:13px}.bigPrice{margin-top:12px}.priceCard button{padding:7px 3px}
 }
 @media(max-width:359px){.prices{grid-template-columns:1fr}}
+@media(max-width:380px){
+ .plusBand>.row{max-width:100%;gap:8px}
+ .plusBand>.row button{padding-inline:10px;min-height:44px}
+}
 @media(max-width:660px){
  .plusBand,.passGuides{padding:18px;flex-wrap:wrap;gap:10px;margin:18px 0}
  .plusBand .passSymbol,.passGuides>svg{display:none}
