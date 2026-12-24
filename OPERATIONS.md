@@ -1,8 +1,8 @@
-# StudyVerse owner guide
+# Step By Step Study owner guide
 
 ## Access
 
-Open [StudyVerse Admin Login](https://studyverse-self.vercel.app/admin). The admin ID and initial password are in the private local file `data/StudyVerse-admin.txt`. Enter them directly on that page. Save the password in a password manager and use **Change password** in the dashboard to set your own. A change ends the session and invalidates the initial password. The local file is not updated. Never share it, commit it or paste the password into a URL. There is no student email reset for the administrator.
+Open [Step By Step Study Admin Login](https://stepbystepstudy.vercel.app/admin). The admin ID and initial password are in the private local file `data/StudyVerse-admin.txt`. Enter them directly on that page. Save the password in a password manager and use **Change password** in the dashboard to set your own. A change ends the session and invalidates the initial password. The local file is not updated. Never share it, commit it or paste the password into a URL. There is no student email reset for the administrator.
 
 The public login page is in the sitemap. The console data comes from authenticated, non-cacheable POST requests to `/api/admin`. Admin sessions expire after 30 minutes. Signing in again replaces the previous admin session. Signing out leaves student sessions alone. A student account cannot activate admin access. Old `/#admin` links redirect to the separate page and the old activation code is retired.
 

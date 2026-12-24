@@ -1,13 +1,13 @@
-# StudyVerse Plus frontend brief
+# Step By Step Study Plus frontend brief
 
-Update the existing StudyVerse student interface. Keep the current design, navigation, login flow and multiplayer rules intact. Limit backend changes to Plus pricing and duration handling. Use the existing stack without adding dependencies.
+Update the existing Step By Step Study student interface. Keep the current design, navigation, login flow and multiplayer rules intact. Limit backend changes to Plus pricing and duration handling. Use the existing stack without adding dependencies.
 
 ## Trial and access
 
 - Let visitors browse the homepage, campus, room directory, games and pricing. Ask them to sign in or create an account when they try to play. Return them to the selected activity after authentication.
 - Give each free learner three shared entries across solo games, study rooms and live rooms. Count a solo game when it starts, a practice room when it opens and an online room when the learner actually gets a seat. One room visit covers its discussion and questions. Show how many free entries remain.
 - Do not charge an entry for browsing, signing in, refreshing an existing visit, waiting to join, a failed request or a reconnect. A new solo game or a fresh room visit counts again.
-- On the fourth attempt and each subsequent attempt, block entry and open a keyboard-accessible dialog explaining that StudyVerse Plus is required. Offer a clear path to compare plans and an option to return to browsing. Apply this rule to direct links and campus entrances as well as buttons.
+- On the fourth attempt and each subsequent attempt, block entry and open a keyboard-accessible dialog explaining that Step By Step Study Plus is required. Offer a clear path to compare plans and an option to return to browsing. Apply this rule to direct links and campus entrances as well as buttons.
 - Let learners with an active pass enter without consuming free entries. Use the existing account's pass expiry. Keep trial usage separate for each account in this browser, including after sign-out. This client-side count cannot enforce a shared limit across devices or survive cleared browser storage.
 
 ## Plans and checkout

@@ -1,18 +1,18 @@
-# StudyVerse
+# Step By Step Study
 
-[StudyVerse Plus](https://studyverse-self.vercel.app/#plans) offers three free game or study room entries per account in this browser. The trial counter is local and can reset when browser data is cleared. Short maths checks remain free. Plus includes unlimited game and room access, longer tests, weekly reports and selected guides. See the [English Plus brief](STUDYVERSE-PLUS-PROMPT.md) and [revenue guide](REVENUE-MODEL.md) for the four calendar passes and UPI review.
+[Step By Step Study Plus](https://stepbystepstudy.vercel.app/#plans) offers three free game or study room entries per account in this browser. The trial counter is local and can reset when browser data is cleared. Short maths checks remain free. Plus includes unlimited game and room access, longer tests, weekly reports and selected guides. See the [English Plus brief](STUDYVERSE-PLUS-PROMPT.md) and [revenue guide](REVENUE-MODEL.md) for the four calendar passes and UPI review.
 
-Visitors can browse the homepage, virtual campus, room list, games, demo tutor, book catalogue and Plus pricing without an account. Starting a game, joining a room, accessing personal data or placing an order requires signing in. The selected activity opens after sign-up or sign-in. Returning users sign in by email or username. Existing Classic users can complete their profile through Settings. Administrators sign in separately at [StudyVerse Admin Login](https://studyverse-self.vercel.app/admin). See the [owner guide](OPERATIONS.md) for the protected dashboard, game rules, plans, receipts, blog, password recovery and capacity testing. The [English implementation brief](STUDYVERSE-BACKEND-PROMPT.md) lists the product goals and release criteria.
+Visitors can browse the homepage, virtual campus, room list, games, demo tutor, book catalogue and Plus pricing without an account. Starting a game, joining a room, accessing personal data or placing an order requires signing in. The selected activity opens after sign-up or sign-in. Returning users sign in by email or username. Existing Classic users can complete their profile through Settings. Administrators sign in separately at [Step By Step Study Admin Login](https://stepbystepstudy.vercel.app/admin). See the [owner guide](OPERATIONS.md) for the protected dashboard, game rules, plans, receipts, blog, password recovery and capacity testing. The [English implementation brief](STUDYVERSE-BACKEND-PROMPT.md) lists the product goals and release criteria.
 
-[Explore the StudyVerse campus](https://studyverse-self.vercel.app) or [play online](https://studyverse-self.vercel.app/#live-0-0). Sign in with a separate StudyVerse account on each device. Choose **Create room**, share the six-character code and accept requests from up to three friends. The host starts the round. Each player can press only their own buzzer. The server gives the first successful claimant up to eight seconds to answer and awards 20 round points for a correct answer. Chat is for discussion only.
+[Explore the Step By Step Study campus](https://stepbystepstudy.vercel.app) or [play online](https://stepbystepstudy.vercel.app/#live-0-0). Sign in with a separate Step By Step Study account on each device. Choose **Create room**, share the six-character code and accept requests from up to three friends. The host starts the round. Each player can press only their own buzzer. The server gives the first successful claimant up to eight seconds to answer and awards 20 round points for a correct answer. Chat is for discussion only.
 
 The [practice demo](campus/DEMO.md) includes six animated study rooms. Avatar preferences follow the account. Practice uses seat 4 against three scripted players. Online room scores are separate from device-local practice progress and Classic balances.
 
-[Open StudyVerse Classic](https://studyverse-self.vercel.app/classic.html) for existing accounts, cloud saves and rooms of up to five players. It is also available from campus Settings. The instructions below cover Classic and its separate local edition.
+[Open Step By Step Study Classic](https://stepbystepstudy.vercel.app/classic.html) for existing accounts, cloud saves and rooms of up to five players. It is also available from campus Settings. The instructions below cover Classic and its separate local edition.
 
 ## Start locally
 
-On Windows, double-click **Start StudyVerse.cmd**. The launcher starts the server and opens [StudyVerse](http://127.0.0.1:3210/). Keep the console open while you play. Press Ctrl+C in that console to stop it.
+On Windows, double-click **Start StudyVerse.cmd**. The launcher starts the server and opens [Step By Step Study](http://127.0.0.1:3210/). Keep the console open while you play. Press Ctrl+C in that console to stop it.
 
 Alternatively, run `node server.js` from this folder and open the same link. The project was tested with Node.js 22.18.0. The experimental SQLite warning is expected on this version.
 
@@ -40,7 +40,7 @@ For a trusted, isolated local demo on multiple devices, a host can explicitly bi
 
 ## Optional private GitHub sync
 
-Sync is local to the configured checkout. A fresh clone does not enable it. In an enabled checkout, starting StudyVerse starts the watcher. Run `node tools/github-sync.js --watch` to watch code without opening the game, or `node tools/github-sync.js --once` for one pass.
+Sync is local to the configured checkout. A fresh clone does not enable it. In an enabled checkout, starting Step By Step Study starts the watcher. Run `node tools/github-sync.js --watch` to watch code without opening the game, or `node tools/github-sync.js --once` for one pass.
 
 On `main`, the watcher groups edits for 15 seconds after the last save, commits eligible code changes and pushes them to the configured private GitHub repository. The local post-commit hook also handles manual commits. Automatic pushes verify the repository identity and private visibility, use the signed-in GitHub CLI and never force-push. The watcher retries connection failures and checks for missed work every minute.
 
@@ -52,7 +52,7 @@ To pause automatic syncing, rename `.git/studyverse-sync.json` to `.git/studyver
 
 Online scores are private by default. Use **Rewards → Leaderboard → Join leaderboard** to show your nickname, avatar and total earnings in the public top ten. **Hide my score** reverses this.
 
-[Open StudyVerse Classic on Vercel](https://studyverse-self.vercel.app/classic.html). The production project follows the private GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
+[Open Step By Step Study Classic on Vercel](https://stepbystepstudy.vercel.app/classic.html). The production project follows the GitHub repository’s main branch. A successful deployment updates the public site. The local watcher needs to be running for automatic commits from this computer. Any ordinary push to main also triggers a build.
 
 If GitHub shows a successful push but Vercel blocks a deployment, check that the commit author matches the GitHub account connected to Vercel. This checkout uses the account’s GitHub noreply address through repository-local Git configuration.
 

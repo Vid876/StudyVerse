@@ -1,6 +1,6 @@
-# StudyVerse • Product and engineering brief
+# Step By Step Study • Product and engineering brief
 
-Build an operator dashboard and a reliable student account system for StudyVerse, a learning campus for students from class 6 through graduation. Give the owner a clear view of activity, content, subscriptions and service health. Preserve existing Classic logins, saved builds, the practice experience and authenticated four-seat buzzer rooms. Ship in independently testable stages. Record evidence for each release and identify unconnected services clearly.
+Build an operator dashboard and a reliable student account system for Step By Step Study, a learning campus for students from class 6 through graduation. Give the owner a clear view of activity, content, subscriptions and service health. Preserve existing Classic logins, saved builds, the practice experience and authenticated four-seat buzzer rooms. Ship in independently testable stages. Record evidence for each release and identify unconnected services clearly.
 
 ## Student experience
 

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /classic.html
-Sitemap: https://studyverse-self.vercel.app/sitemap.xml
+Sitemap: https://stepbystepstudy.vercel.app/sitemap.xml

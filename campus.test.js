@@ -240,6 +240,28 @@ test('footer opens mobile groups independently and restores all links on wide sc
   changes.forEach(fn=>fn())
   assert.deepEqual(panels.map(p=>p.hidden),[true,true,false])
 })
+const publicSite='https://stepbystepstudy.vercel.app'
+test('search, social previews and the sitemap point to the branded production host',async()=>{
+  const home=read('index.html')
+  const site=JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+  assert.equal(site['@type'],'WebSite')
+  assert.equal(site.name,'Step By Step Study')
+  assert.equal(site.url,publicSite+'/')
+  assert.equal(site.publisher.name,site.name)
+  assert.equal(site.publisher.logo,publicSite+'/campus/StepByStepStudy-transparent.png')
+  assert.ok(home.includes(`property="og:url" content="${site.url}"`))
+  assert.ok(home.includes(`property="og:image" content="${site.url}campus/hero.png"`))
+  assert.ok(read('robots.txt').includes('Sitemap: '+publicSite+'/sitemap.xml'))
+  const {publicPage}=require('./publishing')
+  let body
+  const render=path=>publicPage(async()=>[{slug:'maths',title:'Maths',body:'Practice',excerpt:'Example'}],path,{setHeader(){},end(html){body=html}})
+  await render('/sitemap.xml')
+  const links=Array.from(body.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1])
+  assert.ok(links.includes(publicSite+'/blog/maths'))
+  assert.ok(links.every(url=>new URL(url).origin===publicSite))
+  await render('/blog/maths')
+  assert.ok(body.includes(`rel="canonical" href="${publicSite}/blog/maths"`))
+})
 test('the local entry serves the complete demo and keeps the classic page and private sources separate',async t=>{
   const server=require('./server')
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -259,6 +281,7 @@ test('the local entry serves the complete demo and keeps the classic page and pr
   for(const file of ['','admin','classic.html','blog','careers','privacy.html']){
     const page=await (await get(file)).text()
     assert.match(page,/<title>[^<]*Step By Step Study/,file)
+    assert.ok(page.includes(`rel="canonical" href="${publicSite}/${file}"`),file)
     assert.match(page,/rel="icon" href="\/campus\/StepByStepStudy-transparent\.png"/,file)
     assert.match(page,/<footer id="siteFooter">/)
     assert.match(page,/campus\/brand.js/)

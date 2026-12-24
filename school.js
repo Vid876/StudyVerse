@@ -36,7 +36,7 @@ function masked(p){
     grade:details.grade,age:details.age,joined:p.joined,last_login:p.last_login,blocked:!!+p.blocked,premium:+p.premium,verified:!!+p.verified}
 }
 const defaults={points:20,seconds:8,paused:false,books:[0,1,4],notice:''}
-const origin='https://studyverse-self.vercel.app'
+const origin='https://stepbystepstudy.vercel.app'
 const mailReady=()=>!!(process.env.RESEND_API_KEY&&process.env.STUDYVERSE_FROM)
 async function emailReset(address,token){
   const url=(process.env.STUDYVERSE_ORIGIN||origin)+'/#reset-'+token
