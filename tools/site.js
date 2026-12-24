@@ -10,8 +10,8 @@ function publish(file,name=file){
   fs.copyFileSync(path.join(root,file),dest)
 }
 // The campus is the landing page. Classic keeps its existing API and cloud saves.
-for(const name of ['index.html','studyverse.svg','careers.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','room.js','build.js','icons.js'])publish(name)
-for(const file of ['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js']){
+for(const name of ['index.html','careers.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','room.js','build.js','icons.js'])publish(name)
+for(const file of ['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','StepByStepStudy-transparent.png','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js']){
   publish('campus/'+file)
 }
 for(const room of ['game','library','study','lounge','cafe','bedroom'])publish('scenes/'+room+'.jpg')

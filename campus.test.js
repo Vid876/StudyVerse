@@ -76,12 +76,16 @@ test('each campus entrance leads to a populated room with three playable questio
 async function campusBrowser(){
   const nodes={},session=new Map(),location={hash:'',protocol:'http:'}
   const classList={remove(){},toggle(){}}
-  const document={addEventListener(){},documentElement:{classList},getElementById:id=>nodes[id]??={classList,focus(){},close(){this.open=false},showModal(){this.open=true},replaceChildren(){this.innerHTML=''}}}
+  const events={addEventListener(){},removeEventListener(){}}
+  const document={...events,documentElement:{classList},getElementById:id=>nodes[id]??={
+    ...events,classList,style:{setProperty(){}},setAttribute(){},removeAttribute(){},
+    focus(){},close(){this.open=false},showModal(){this.open=true},replaceChildren(){this.innerHTML=''}
+  }}
   const sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)}
   const saved=new Map()
   const localStorage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}
   const history={replaceState(state,_,hash){this.state=state;if(hash)location.hash=hash}}
-  const context=vm.createContext({window:{addEventListener(){},scrollTo(){}},location,document,sessionStorage,localStorage,history,
+  const context=vm.createContext({window:{...events,scrollTo(){}},cancelAnimationFrame(){},clearTimeout(){},location,document,sessionStorage,localStorage,history,
     AbortSignal,fetch:async()=>({ok:true,json:async()=>({profile:null,mail:false})})})
   const scripts=[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(name=>!name.endsWith('brand.js'))
   for(const file of scripts)await vm.runInContext(read(file),context,{filename:file})
@@ -93,6 +97,16 @@ async function campusBrowser(){
   }
   return {nodes,session,run,view,context}
 }
+test('the public campus and student sign-in screens share a readable brand and the supplied logo',async()=>{
+  const {view,context}=await campusBrowser()
+  for(const route of ['home','campus','rooms','games','books','tutor','plans','login','signup','forgot']){
+    const html=view(route)
+    assert.match(context.document.title,/Step By Step Study/,route)
+    assert.match(html,/aria-label="Step By Step Study home"/,route)
+    assert.match(html,/src="\/campus\/StepByStepStudy-transparent\.png"/,route)
+    assert.doesNotMatch(html,/StudyVerse/i,route)
+  }
+})
 test('visitors can browse without a profile and their selected game is remembered at sign-in',async()=>{
   const {nodes,session,view}=await campusBrowser()
   assert.match(nodes.app.innerHTML,/Explore Campus/)
@@ -208,6 +222,8 @@ test('footer opens mobile groups independently and restores all links on wide sc
     setAttribute(key,value){this[key]=value},getAttribute(key){return this[key]}
   })}
   vm.runInNewContext(read('campus/brand.js'),{document,window:{matchMedia:()=>media}})
+  assert.match(footer.innerHTML,/StepByStepStudy-transparent\.png"[^>]*alt="Step By Step Study"/)
+  assert.match(footer.innerHTML,/Step By Step Study\. All rights reserved\./)
   const buttons=panels.map(p=>p.previousElementSibling.button)
   assert.deepEqual(buttons.map(b=>b.textContent),['Learn','Company','Contact'])
   assert.deepEqual(buttons.map(b=>b['aria-controls']),panels.map(p=>p.id))
@@ -239,9 +255,11 @@ test('the local entry serves the complete demo and keeps the classic page and pr
     else await res.body.cancel()
   }
   assert.match(await (await get('classic.html')).text(),/src="app.js"/)
-  assert.match(await (await get('careers')).text(),/Careers at StudyVerse/)
-  for(const file of ['','classic.html','blog','careers','privacy.html']){
+  assert.match(await (await get('careers')).text(),/Careers at Step By Step Study/)
+  for(const file of ['','admin','classic.html','blog','careers','privacy.html']){
     const page=await (await get(file)).text()
+    assert.match(page,/<title>[^<]*Step By Step Study/,file)
+    assert.match(page,/rel="icon" href="\/campus\/StepByStepStudy-transparent\.png"/,file)
     assert.match(page,/<footer id="siteFooter">/)
     assert.match(page,/campus\/brand.js/)
   }

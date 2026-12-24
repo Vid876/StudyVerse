@@ -63,7 +63,7 @@ function adminConsole(){
   function revenue(){
     const {gross,refunds}=data.total
     return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(Math.abs(refunds)),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
-      card('StudyVerse Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
+      card('Step By Step Study Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
       <p>Paid passes excluding refunds · ${data.plans.map(p=>passTerm(p)+' × '+data.sales[p.id]).join(' · ')}</p>
       ${data.sales.monthly||data.sales.quarterly?`<p>Previous offers · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>`:''}
       ${action('tab','Review UPI orders ('+data.sales.waiting+')','3')}`)+
@@ -95,7 +95,7 @@ function adminConsole(){
     app.innerHTML=`<main class="office" id="content" tabindex="-1">
       <aside class="ownerSide">${logo()}<small>OWNER CONSOLE</small><nav>${labels.map((s,i)=>action('tab',icon(glyphs[i],18)+s,i,i===tab?'selected':'')).join('')}</nav>
       ${btn('go:home',icon('back',17)+'Campus','backCampus')}</aside>
-      <div class="officeMain"><header class="row wrap"><div><small>StudyVerse / Administration</small><h1>${labels[tab]}</h1></div>
+      <div class="officeMain"><header class="row wrap"><div><small>Step By Step Study / Administration</small><h1>${labels[tab]}</h1></div>
       <div class="row">${action('refresh','Refresh')}<b>${esc(account.full||account.actor)}</b>${btn('password','Change password','soft')+btn('signOut','Sign out','leave')}</div></header>
       ${[overview,()=>students(),games,()=>students(true),revenue,blog,()=>card('Latest 60 account and owner events',recent(60))][tab]()}</div></main>`
     if(tab===4){$('forecast').oninput=estimate;estimate()}

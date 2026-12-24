@@ -1,7 +1,7 @@
 'use strict'
 const selectOptions=(list,i)=>list.map((v,n)=>`<option value="${n}" ${i===n?'selected':''}>${v}</option>`).join('')
 const menu=[
-  ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['plans','StudyVerse Plus','star'],['settings','Settings','gear']
+  ['home','Home','home'],['campus','Virtual Campus','map'],['rooms','Live Rooms','door'],['games','Games','game'],['tutor','AI Tutor','robot'],['books','E-Books','book'],['rewards','Rewards','gift'],['progress','My Progress','bars'],['leaders','Leaderboard','trophy'],['friends','Friends','users'],['plans','Plus plans','star'],['settings','Settings','gear']
 ]
 const publicPages=['home','campus','rooms','games','tutor','books','plans']
 const navigation=()=>account?menu:menu.filter(([id])=>publicPages.includes(id))
@@ -12,7 +12,7 @@ let profile=initialProfile()
 learners[3]=profile.name
 const fullName=()=>esc(account?.full||profile.name)
 const avatar=i=>`<span class="avatar av${i}">${student(i)}</span>`
-const logo=()=>btn('go:home',`${art('logo',39)}StudyVerse`,'brand','StudyVerse home')
+const logo=()=>btn('go:home',brandMark(),'brand','Step By Step Study home')
 let cleanup=()=>{},route='home',dailyTab=0
 function save(){
   try{localStorage.setItem(localKey,JSON.stringify(profile))}catch{toast('This browser can only keep progress until you close the page.')}
@@ -36,12 +36,12 @@ function go(key){
 }
 function demo(){return '<span class="demo">Local demo</span>'}
 function shell(body){
-  const side=`<aside id="sidebar">${logo()}<nav aria-label="StudyVerse">${navigation().map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
+  const side=`<aside id="sidebar">${logo()}<nav aria-label="Step By Step Study">${navigation().map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
     ${account?btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser'):''}</aside>`
   const tools=account?btn('alerts',icon('bell',22),'square bell','Notifications')+btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile'):
     '<a href="#login">Sign in</a><a href="#signup" class="primary">Sign up</a>'
   const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
-  <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StudyVerse"><div id="results" hidden></div></form>
+  <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search Step By Step Study"><div id="results" hidden></div></form>
   <div class="tools${account?'':' guestTools'}">${tools}</div></div>`
   app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account?.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
 }
@@ -52,26 +52,33 @@ function levelBar(){
   return `<div class="row"><small>Level ${level()} · Learner</small><small>${points.toLocaleString()} / 2,000</small></div><progress max="2000" value="${points}" aria-label="Level progress"></progress>`
 }
 const shortcuts=[
-  ['team','Live Multiplayer','Join a room and play with friends','Join Now','go:live-0-0','purple'],
-  ['pad','Solo Play','Play alone and beat your best score','Start Now','go:games','blue'],
-  ['bot','AI Tutor','Get explanations and practice questions','Chat with AI','go:tutor','green'],
-  ['prize','E-Books','Unlock study guides with your points','Browse','go:books','orange'],
-  ['daily','Daily Challenge','Try a new challenge every day','Play Now','go:solo-4','rose']
+  ['users','Live Multiplayer','Play with friends at a four-seat table','go:live-0-0','violet'],
+  ['game','Solo Play','Try a quiz at your own pace','go:games','ocean'],
+  ['robot','AI Tutor','Review answers and examples','go:tutor','jade'],
+  ['book','E-Books','Browse study guides by subject','go:books','amber'],
+  ['calendar','Daily Challenge','Take on today’s questions','go:solo-4','berry']
 ]
 const subjectList=[['Mathematics',1,1],['Physics',2,2],['Chemistry',2,7],['Biology',3,3],['English',1,8],['Geography',4,10],['Computer Science',0,0],['Python',0,6]]
 const exams=[['JEE',2,2],['NEET',3,3],['UPSC',4,4],['SSC',4,11],['Railway',4,10],['Banking',4,11]]
 function home(){
   const chips=(list)=>list.map(([label,h,t],i)=>btn(`go:room-${h}-${t}`,label,'chip chip'+i)).join('')
-  return `<div class="heroRow"><section class="hero"><div><h1>${account?`Hello, ${esc(profile.name)}! <span class="wave">👋</span>`:'StudyVerse'}</h1>
-    <h3>Learn. Play. Grow Together!</h3><p>${account?'Play games and earn rewards.':'Explore study rooms and play quizzes with friends.'}</p>
-    ${btn('go:campus',icon('map',18)+'Explore Campus'+icon('arrow',17),'primary')}</div></section>
+  const greeting=account?`Hello, ${esc(profile.name)}!`:'Your virtual campus'
+  return `<div class="heroRow">
+    <section class="hero"><div>
+      <span class="eyebrow"><span>${greeting}</span></span>
+      <h1>Learn together.<br>Grow <em>step by step.</em></h1>
+      <p>${account?'Pick up a quiz, join a room or check your rewards.':'Join study rooms, play quizzes and practise with friends.'}</p>
+      ${btn('go:campus','Explore Campus'+icon('arrow',18),'primary')}
+    </div></section>
     ${account?`<section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section>`:
-      `<section class="quickStart"><div class="stat">${art('gold',43)}<div><small>60 SECONDS</small><h2>Quick Quiz</h2></div></div><p>How many questions can you solve in a minute?</p>${btn('go:solo-0','Play now '+icon('arrow',16),'primary')}</section>`}</div>
-    <div class="shortcutGrid">${shortcuts.map(([img,title,desc,label,action,cls])=>`<section class="shortcut ${cls}">${art(img,54)}<h3>${title}</h3><p>${desc}</p>${btn(action,label,'primary')}</section>`).join('')}</div>
-    ${passBanner()}<div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
-    <section><h2>Popular Exams</h2><div class="chips examChips">${chips(exams)}${btn('go:rooms','More '+icon('arrow',14),'chip')}</div></section></div>
+      `<section class="quickStart"><div class="stat"><span class="timerMark">${icon('focus',32)}</span><div><small>60 SECONDS</small><h2>Quick Quiz</h2></div></div><p>How many questions can you solve in a minute?</p>${btn('go:solo-0','Play now '+icon('arrow',17),'primary')}</section>`}</div>
+    <div class="shortcutGrid">${shortcuts.map(([glyph,title,desc,action,cls])=>
+      btn(action,`<span class="shortcutIcon">${icon(glyph,25)}</span>${icon('arrow',17)}<strong>${title}</strong><span>${desc}</span>`,'shortcut '+cls)
+    ).join('')}</div>
     <div class="row sectionTitle"><h2>Explore Study Rooms</h2>${btn('go:rooms','View all '+icon('arrow',16),'link')}</div>
-    <div class="previews">${[1,2,3,0].map(i=>preview(i)).join('')}</div>`
+    <div class="previews">${[1,2,3,0].map(i=>preview(i)).join('')}</div>
+    ${passBanner()}<div class="interest"><section><h2>Trending Subjects</h2><div class="chips">${chips(subjectList)}</div></section>
+    <section><h2>Popular Exams</h2><div class="chips examChips">${chips(exams)}${btn('go:rooms','More '+icon('arrow',14),'chip')}</div></section></div>`
 }
 function scenery(index){return `background-position:${index%2*100}% ${Math.floor(index/2)*50}%`}
 function preview(i){
@@ -97,7 +104,7 @@ function settingsPage(){
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
   <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}</div>
-  <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open StudyVerse Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
+  <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open Step By Step Study Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
   const items=[...navigation(),...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
@@ -123,7 +130,7 @@ function render(resuming=false){
   if(!account)sessionStorage.removeItem('studyReturn')
   if(!account&&!publicPages.includes(route))route='home'
   const views={home,plans:plansPage,practice:practicePage,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
-  document.title=!account&&route==='home'?'StudyVerse | Live study rooms, maths quizzes and coding practice':`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
+  document.title=!account&&route==='home'?'Step By Step Study | Live study rooms, maths quizzes and coding practice':`Step By Step Study • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   const validRoom=Array.isArray(halls[a])&&halls[a][5].includes(+b)
   const validSolo=/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))
   if((route==='room'&&validRoom)||(route==='solo'&&validSolo)){

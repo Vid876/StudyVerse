@@ -1,7 +1,7 @@
 'use strict'
 
 const login=$('adminLogin'),entry=$('entry'),errorBox=$('adminError'),submitButton=$('officeSubmit')
-const logo=()=>btn('go:home',art('logo',39)+'StudyVerse','brand','StudyVerse home')
+const logo=()=>btn('go:home',brandMark(),'brand','Step By Step Study home')
 let account,closeOffice,timeout,expires=0
 Object.assign(lines,{
   officeUser:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2',
@@ -9,7 +9,7 @@ Object.assign(lines,{
   eyeOpen:'M2 12Q12 -3 22 12 12 27 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   eyeClosed:'M3 3l18 18M6 6q-3 2-4 6 7 10 15 6M10 5q7-1 12 7l-2 3'
 })
-$('adminMark').innerHTML=art('logo',45)
+$('adminMark').innerHTML=brandMark()
 $('adminShield').innerHTML=icon('shield',29)
 $('idGlyph').innerHTML=icon('officeUser')
 $('lockGlyph').innerHTML=icon('officeLock')
@@ -32,7 +32,7 @@ function lockOffice(message=''){
   app.replaceChildren()
   entry.hidden=false
   $('adminLogin').parentElement.id='content'
-  document.title='StudyVerse Admin Login | Campus Dashboard'
+  document.title='Step By Step Study Admin Login | Campus Dashboard'
   login.reset()
   reveal(false)
   errorBox.textContent=message
@@ -55,7 +55,7 @@ function openOffice(session){
   entry.hidden=true
   login.parentElement.removeAttribute('id')
   app.hidden=false
-  document.title='StudyVerse | Admin dashboard'
+  document.title='Step By Step Study | Admin dashboard'
   app.innerHTML='<main class="centered"><p id="loadError" role="status">Opening your dashboard…</p><button id="retryAdmin" class="soft" hidden>Retry</button><button data-action="signOut" class="soft">Sign out</button></main>'
   $('retryAdmin').onclick=()=>location.reload()
   account={actor:session.actor}

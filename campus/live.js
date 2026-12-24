@@ -15,7 +15,7 @@ function onlineDesk(h,t){
   const left=()=>desk?.due-Date.now()-offset
   const countdown=()=>Math.max(0,Math.ceil((desk.started-Date.now()-offset)/1000))
   const available=()=>!busy&&!offline&&desk?.phase==='playing'&&!countdown()&&desk.owner===null&&left()>0&&!desk.used.includes(desk.seat)
-  app.innerHTML=lobby('<h2 role="status">Connecting to StudyVerse…</h2>')
+  app.innerHTML=lobby('<h2 role="status">Connecting to Step By Step Study…</h2>')
   function message(text){
     if($('joinError'))$('joinError').textContent=text
     else toast(text)
@@ -260,7 +260,7 @@ function onlineDesk(h,t){
     }catch{
       if(closed||seq!==epoch)return
       offline=true
-      if(!state)app.innerHTML=lobby('<h2>Connecting…</h2><p>Cannot reach StudyVerse. Retrying automatically.</p>')
+      if(!state)app.innerHTML=lobby('<h2>Connecting…</h2><p>Cannot reach Step By Step Study. Retrying automatically.</p>')
       else message('Connection interrupted. Reconnecting…')
     }finally{
       if(!closed&&seq===epoch){
@@ -329,7 +329,7 @@ function onlineDesk(h,t){
     }
   }
   if(location.protocol==='file:'){
-    app.innerHTML=lobby('<h2>Online room</h2><p>Open StudyVerse through the server or use Practice on this device.</p>')
+    app.innerHTML=lobby('<h2>Online room</h2><p>Open Step By Step Study through the server or use Practice on this device.</p>')
     return ()=>{}
   }
   app.addEventListener('submit',submit)

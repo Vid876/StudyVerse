@@ -2,25 +2,65 @@
 body:has(>main:first-child + #siteFooter){display:flex;flex-direction:column;min-height:100dvh}
 body>main:first-child:has(+ #siteFooter){width:100%;margin-block:0}
 body>main:first-child + #siteFooter{margin-top:auto}
-#siteFooter{padding:40px clamp(22px,3vw,64px) 22px;background:radial-gradient(ellipse at 0 0,#182e60,transparent 55%),#091a38;color:#e7edff;font:15px/1.55 "Segoe UI Variable","Segoe UI",Arial,sans-serif}
+/* Keep the supplied PNG intact. Show its dice and steps alongside live text at small sizes. */
+.brand,#logo{--mark:48px;--name:19px;--foil:#eac788;white-space:nowrap;flex-shrink:0;gap:10px}
+#logo{display:flex;align-items:center;margin:0}
+.diceMark{display:block;position:relative;overflow:hidden;flex:none;width:calc(var(--mark)*1.12);height:var(--mark);border-radius:26%;background:#fffcf4;box-shadow:0 1px 2px #0001}
+.diceMark img{position:absolute;width:184%;height:auto;max-width:none;left:-46%;top:-9%;clip-path:inset(0 0 24%)}
+.brand .brandName{font:750 var(--name)/1.1 "Segoe UI Variable","Segoe UI",Arial,sans-serif;color:inherit;letter-spacing:-.045em;text-align:center}
+.brandName span{display:flex;align-items:center;gap:.55em;margin-top:.42em;text-transform:uppercase;letter-spacing:.29em;font-size:.58em;font-weight:700;color:var(--foil)}
+.brandName span:before,.brandName span:after{content:"";flex:1;height:1px;background:currentColor;opacity:.65}
+.topbar .brand{--foil:#8b5c20;--mark:39px;--name:17px}
+.topbar .diceMark{background:transparent;box-shadow:none}
+.welcome .brand,.adminScene .brand{--mark:57px;--name:23px}
+.ownerSide .brand{--mark:42px;--name:17px}
+.nightBar .brand{--mark:41px;--name:16px}
+.svWord{display:inline-flex;vertical-align:middle}
+.svWord img{display:block;width:176px;height:auto}
+#siteFooter{padding:32px clamp(22px,3vw,64px) 22px;background:linear-gradient(110deg,#fffdf8,#f7f4eb 75%,#f8f2e6);border-top:1px solid #e5dfd2;color:#202123;font:15px/1.55 "Segoe UI Variable","Segoe UI",Arial,sans-serif}
 .svFootInner{max-width:1480px;display:grid;grid-template-columns:minmax(215px,1.5fr) minmax(115px,.85fr) minmax(96px,.8fr) minmax(204px,1.15fr);gap:clamp(18px,2.4vw,44px);margin:auto}
 #siteFooter section{min-width:0}
-#siteFooter h2{margin:7px 0 13px;color:white;font-size:16px;letter-spacing:0;line-height:1.35}
+#siteFooter h2{margin:7px 0 13px;color:#242321;font-size:16px;letter-spacing:0;line-height:1.35}
 #siteFooter .svLinks{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
 #siteFooter .svLinks[hidden]{display:none}
-#siteFooter :focus-visible{outline:3px solid #97d9ff;outline-offset:3px;border-radius:4px}
-#siteFooter .svWord,.svWord{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.8px;font-size:25px;color:white;text-decoration:none}
-#siteFooter p,#siteFooter a:not(.svWord){font-size:14px;font-weight:400;line-height:1.6;margin:0;color:#c1cfe9;overflow-wrap:anywhere;text-decoration:none;max-width:100%}
-#siteFooter .svAbout p{max-width:300px;margin-top:10px}
+#siteFooter :focus-visible{outline:3px solid #9d6300;outline-offset:3px;border-radius:4px}
+#siteFooter .svWord{margin:-10px 0 0 -13px}
+#siteFooter .svWord img{width:200px}
+#siteFooter p,#siteFooter a:not(.svWord){font-size:14px;font-weight:400;line-height:1.6;margin:0;color:#52514d;overflow-wrap:anywhere;text-decoration:none;max-width:100%}
+#siteFooter .svAbout p{max-width:300px;margin-top:5px}
 #siteFooter a:hover{text-decoration:underline;text-underline-offset:4px}
-#siteFooter a.svPhone:not(.svWord){color:#ff797f;font-weight:700;font-size:16px;letter-spacing:.25px}
-.svCopyright{border-top:1px solid #ffffff24;margin:32px auto 0;padding-top:20px;max-width:1480px;font-size:13px;color:#aebedc}
-.svMark{vertical-align:middle;flex:none;height:auto}
+#siteFooter a.svPhone:not(.svWord){color:#ba2734;font-weight:700;font-size:16px;letter-spacing:.25px}
+.svCopyright{border-top:1px solid #28200b21;margin:32px auto 0;padding-top:20px;max-width:1480px;font-size:13px;color:#63635e}
+@media(max-width:900px){
+ .nightBar .brand{--mark:35px;--name:14px}
+ #logo{--mark:35px;--name:15px}
+}
+@media(max-width:760px){
+ .welcome .brand{--mark:39px;--name:17px}
+ .topbar .brand{--mark:36px;--name:16px;gap:4px}
+}
+@media(max-width:600px){
+ .playScene:has(.roomLayout) .nightBar .brandName{display:none}
+}
+@media(max-width:430px){
+ .nightBar .brandName{display:none}
+}
+@media(max-width:480px){
+ .topbar .brand{--mark:32px;--name:14px}
+ .svWord img{width:140px}
+ #logo{--mark:32px;--name:14px;gap:6px}
+}
+@media(max-width:359px){
+ .topbar .brand{--mark:27px;--name:12px}
+ .topbar .mobile{width:28px}
+ .guestTools{gap:6px}
+ .guestTools .primary{padding-inline:8px}
+}
 @media(min-width:1021px){body:has(.mainCol) #siteFooter{margin-left:var(--nav)}}
 @media(max-width:1020px){
  #siteFooter{padding:32px 5vw 22px}
  .svFootInner{grid-template-columns:1fr .9fr minmax(204px,1.2fr);gap:20px}
- #siteFooter .svAbout{grid-column:1/-1;padding-bottom:22px;border-bottom:1px solid #ffffff24}
+ #siteFooter .svAbout{grid-column:1/-1;padding-bottom:22px;border-bottom:1px solid #28200b21}
  #siteFooter .svAbout p{max-width:540px}
  #siteFooter .svLinks{gap:2px}
  #siteFooter .svLinks>*{display:flex;align-items:center;min-height:40px}
@@ -28,18 +68,15 @@ body>main:first-child + #siteFooter{margin-top:auto}
  .svCopyright{margin-top:22px}
 }
 @media(max-width:720px){
- .topbar .brand .svMark{width:29px}
- .nightBar .brand .svMark,#logo .svMark{width:31px}
  #siteFooter{padding:26px clamp(18px,5vw,32px) max(18px,env(safe-area-inset-bottom))}
  .svFootInner{grid-template-columns:minmax(0,1fr);gap:0}
- #siteFooter .svWord{font-size:23px}
- #siteFooter .svWord img{width:38px;height:38px}
+ #siteFooter .svWord img{width:172px}
  #siteFooter .svAbout{padding-bottom:20px}
  #siteFooter .svAbout p{margin-top:7px}
- #siteFooter .svGroup{border-bottom:1px solid #ffffff24}
+ #siteFooter .svGroup{border-bottom:1px solid #28200b21}
  #siteFooter h2{margin:0}
  #siteFooter button{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 4px 0 0;background:transparent;border:0;color:inherit;font:inherit;font-weight:650;text-align:left;transform:none}
- #siteFooter button::after{content:"";width:8px;height:8px;border:solid #bbcaed;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+ #siteFooter button::after{content:"";width:8px;height:8px;border:solid #986324;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
  #siteFooter button[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
  #siteFooter .svLinks{padding:0 0 12px 4px;gap:0}
  #siteFooter .svLinks a{min-height:44px}
@@ -48,7 +85,6 @@ body>main:first-child + #siteFooter{margin-top:auto}
  .svCopyright{border:none;margin-top:0;text-align:center;padding-top:18px}
 }
 @media(prefers-reduced-motion:no-preference){#siteFooter button::after{transition:transform .18s ease}}
-@media(max-width:380px){.topbar .brand .svMark{width:25px}}
 .svCareers{max-width:950px;padding:32px clamp(20px,5vw,75px) 70px;margin:auto}
 .svCareers .svWord{color:var(--ink)}
 .svCareers h1{font-size:clamp(32px,5vw,60px);margin:50px 0 15px}

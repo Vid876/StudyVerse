@@ -18,7 +18,7 @@ async function requestStudy(body){
   const data=await response.json()
   if(!response.ok){
     if(data.error==='Sign in to continue.'&&account){clearStudent();render()}
-    throw Error(data.error||'Could not reach StudyVerse.')
+    throw Error(data.error||'Could not reach Step By Step Study.')
   }
   return data
 }
@@ -174,11 +174,11 @@ function gate(){
   const title=signup?'Create your account':login?'Welcome back':forgot?'Forgot your password?':'Choose a new password'
   const intro=signup?'Use your email to sign in next time.':login?'Sign in with your email or game name.':forgot?'We’ll send a private link to your account email.':'Use a new password with at least 8 characters.'
   const action=signup?'Create account':login?'Sign in':forgot?'Send reset link':'Update password'
-  document.title=title+' | StudyVerse'
+  document.title=title+' | Step By Step Study'
   const intent=sessionStorage.getItem('studyReturn')?.split('-')[0]
   const reason=({live:'join the live room',solo:'start the quiz',room:'enter the study room',practice:'start maths practice',plans:'continue to your pass'})[intent]
   app.innerHTML=`<main class="gate" id="content" tabindex="-1">
-    <section class="welcome"><div class="brand">${art('logo',43)}StudyVerse</div><a class="gateBack" href="#home">${icon('back',16)} Back to home</a>
+    <section class="welcome"><a class="brand" href="#home" aria-label="Step By Step Study home">${brandMark()}</a><a class="gateBack" href="#home">${icon('back',16)} Back to home</a>
       <div><small>YOUR VIRTUAL CAMPUS</small><h1>Study together. <br>Learn by playing.</h1>
       <p>Join friends at a four-player quiz table, practise coding and maths, or explore Class 6–12 and exam study guides.</p></div>
       <div class="gateArt"></div>
@@ -195,7 +195,7 @@ function gate(){
       <div id="entryAlert" role="alert">${forgot&&!mailConnected?'Email delivery is not connected yet. Password reset is unavailable.':''}</div>
       <button type="submit" class="primary wide" ${forgot&&!mailConnected?'disabled':''}>${action}${icon('arrow',17)}</button>
       </form>
-      <div class="gateSwitch">${login?'New to StudyVerse? <a href="#signup">Create an account</a>':`${signup?'Already registered?':'Back to'} <a href="#login">Sign in</a>`}</div>
+      <div class="gateSwitch">${login?'New to Step By Step Study? <a href="#signup">Create an account</a>':`${signup?'Already registered?':'Back to'} <a href="#login">Sign in</a>`}</div>
       </div>
     </section></main>`
   const form=$('entryForm')
@@ -265,7 +265,7 @@ function useProfile(p){
 }
 async function bootCampus(visit=true){
   if(location.protocol==='file:'){
-    app.innerHTML='<main class="panel">Start StudyVerse.cmd to open the homepage on the local server.</main>'
+    app.innerHTML='<main class="panel">Start the local server to open the homepage on the local server.</main>'
     return
   }
   const landing=visit&&!account&&['','#home'].includes(location.hash)
@@ -278,7 +278,7 @@ async function bootCampus(visit=true){
     if(visit)portal('visit').catch(()=>{})
   }catch{
     if(landing&&!account)return
-    app.innerHTML='<main class="panel"><h1>StudyVerse</h1><p>The account service could not be reached.</p><button class="primary" id="retry">Try again</button></main>'
+    app.innerHTML='<main class="panel"><h1>Step By Step Study</h1><p>The account service could not be reached.</p><button class="primary" id="retry">Try again</button></main>'
     $('retry').onclick=()=>bootCampus()
   }
 }

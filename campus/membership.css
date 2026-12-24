@@ -1,6 +1,6 @@
 .plusBand,.passGuides{display:flex;align-items:center;gap:18px;padding:21px 25px;margin:25px 0;border-radius:17px}
-.plusBand{background:linear-gradient(115deg,#eee9ff,#edf5ff);border:1px solid #ddd9fc}
-.passSymbol{display:grid;place-items:center;border-radius:15px;width:47px;height:47px;color:white;background:linear-gradient(135deg,#9762ff,#4733d3);flex:none}
+.plusBand{background:linear-gradient(115deg,#f9edcf,#fdf9ef);border:1px solid #ebdebe}
+.passSymbol{display:grid;place-items:center;border-radius:15px;width:47px;height:47px;color:var(--gold);background:var(--night);flex:none}
 .plusBand>div:last-child,.passGuides button{margin-left:auto;flex:none}
 .plusBand p,.passGuides p,.priceCard p,.payBox>p,.passInfo p,.upiDetails p,.pastOrder p{margin:5px 0;font-size:14px;line-height:1.6}
 .plusBand .soft{background:#ffffffbf}
@@ -17,23 +17,23 @@
 .trialMeter{display:flex;gap:5px;margin-top:8px}
 .trialMeter i{height:6px;flex:1;background:#d7e5ec;border-radius:6px}
 .trialMeter .left{background:#05896e}
-.trialNote{margin:-10px 0 20px;color:#374578}
+.trialNote{margin:-10px 0 20px;color:var(--muted)}
 .trialNote .link{text-decoration:underline;text-underline-offset:3px}
 .trialDialog{margin-top:20px}
-.trialBadge{background:#f1edff;color:#4a30be;padding:8px 13px;border-radius:12px;font-size:14px;font-weight:650;width:fit-content}
+.trialBadge{background:var(--paper);color:var(--main);padding:8px 13px;border-radius:12px;font-size:14px;font-weight:650;width:fit-content}
 .trialDialog .row{justify-content:start;margin-top:23px}
 .prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0 21px}
 .priceCard{display:flex;flex-direction:column;box-shadow:0 6px 30px #182c5b09}
 .priceCard h3{margin:0}
 .termIcon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#e3f2ff;color:#1162c6}
 .priceCard:nth-child(2) .termIcon{color:#05765e;background:#d8f9eb}
-.priceCard:nth-child(3) .termIcon{color:white;background:#603bef}
+.priceCard:nth-child(3) .termIcon{color:var(--gold);background:var(--night)}
 .priceCard:nth-child(4) .termIcon{color:#9f5313;background:#fff0d9}
 .bigPrice{font-size:clamp(34px,3vw,48px);font-weight:760;letter-spacing:-1.6px;line-height:1.22;margin:19px 0 0}
 .priceCard p{flex:1;margin:2px 0 20px}
 .priceCard button{padding:10px}
-.plusPerks{gap:8px 23px;color:#34456a}
-.termCard{border:2px solid #7556ee;background:linear-gradient(160deg,#edeaff,white 58%)}
+.plusPerks{gap:8px 23px;color:#524e46}
+.termCard{border:2px solid #b28036;background:linear-gradient(160deg,#ffefcd,white 58%)}
 .passTag{border-radius:20px;background:#dbf7ef;color:#006757;font-size:13px;padding:4px 10px;font-weight:700}
 .passGuides svg{color:var(--main)}
 .passInfo,.testPick,.payBox{padding:clamp(21px,2.4vw,38px);margin:20px 0}
@@ -56,14 +56,14 @@
 .testPick label{display:block;margin-bottom:22px;max-width:415px}
 .testPick .row{justify-content:start}
 .mathQuestion{margin-bottom:20px;min-width:0}
-.mathQuestion legend{font-weight:600;padding:3px 10px;background:#edeafe;border-radius:8px;color:#5137c9}
+.mathQuestion legend{font-weight:600;padding:3px 10px;background:var(--paper);border-radius:8px;color:var(--main)}
 .mathQuestion>div{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
-.mathQuestion label{display:flex;gap:8px;align-items:center;cursor:pointer;border-radius:10px;padding:12px;background:#f3f6fc;border:1px solid #d9e0ed}
-.mathQuestion label:has(:checked){border-color:#654aff;color:#4127cf;background:#ebe8ff}
+.mathQuestion label{display:flex;gap:8px;align-items:center;cursor:pointer;border-radius:10px;padding:12px;background:#fbfaf8;border:1px solid var(--line)}
+.mathQuestion label:has(:checked){border-color:#c59855;color:var(--main);background:var(--paper)}
 .mathQuestion label input{margin:0;width:17px;height:17px}
 .worked{border-top:1px solid var(--line);padding:15px 0}
 .worked summary{cursor:pointer;font-weight:600}
-.weekStats{display:flex;flex-wrap:wrap;gap:18px;color:#4830b5;padding:16px 0}
+.weekStats{display:flex;flex-wrap:wrap;gap:18px;color:var(--main);padding:16px 0}
 .skillLine{display:grid;grid-template-columns:minmax(95px,170px) 1fr auto}
 .skillLine progress{width:100%;min-width:0}
 #weekReport h3{margin:18px 0}

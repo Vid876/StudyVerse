@@ -137,7 +137,7 @@ test('isolated study tables preserve private accounts, turn ownership, server ru
 })
 test('public admin login, separate cookies, expiry, sign-out and password rotation',async t=>{
   const html=await (await fetch(site+'/admin')).text()
-  assert.match(html,/StudyVerse Admin Login/)
+  assert.match(html,/Step By Step Study Admin Login/)
   assert.match(html,/name="password" id="officePassword" type="password"/)
   assert.doesNotMatch(html,/student@example|sv_profiles|Operator|activation code/)
   assert.match(await (await fetch(site+'/sitemap.xml')).text(),/app\/admin<\/loc>/)

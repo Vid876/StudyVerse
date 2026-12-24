@@ -36,7 +36,6 @@ function icon(name,size=20){
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${name==='play'?0:2}"><path d="${lines[name]}"/></svg>`
 }
 const mini={
-  logo:`<path fill="#7136fc" d="M3 18 30 3l27 15v30L30 63 3 48z"/><path fill="#b595ff" d="M3 18 30 3l27 15-27 15z"/><path fill="#955aff" d="M3 18v30l27 15V33z"/><path fill="#fff" d="m12 17 17-9 16 9-16 9zm6 6v9l11 6 11-6v-9l-11 6z"/><path fill="#ffd667" d="M49 21q2 12 13 13-11 2-13 14-2-12-13-14 11-1 13-13"/>`,
   coin:`<circle cx="32" cy="34" r="28" fill="#cf6914"/><circle cx="32" cy="30" r="27" fill="#ffbe22" stroke="#ffe777" stroke-width="4"/><circle cx="32" cy="30" r="20" fill="#ffa500" stroke="#e58008" stroke-width="2"/><path fill="#ffed85" d="m32 12 5 12 13 1-10 9 3 12-11-6-11 6 3-12-10-9 13-1z"/>`,
   game:`<path fill="#5926bc" d="M27 17Q10 5 5 29L1 49q0 16 19-2h24q19 18 19 2l-4-20Q54 5 37 17Z"/><path fill="#eeeaff" d="M25 16Q9 7 5 27L2 44q-1 15 17-2h26q18 17 17 2l-3-17Q55 7 39 16Z"/><path stroke="#6945c9" stroke-width="6" stroke-linecap="round" d="M12 29h13m-6-6v13"/><circle cx="43" cy="32" r="4.5" fill="#fb6496"/><circle cx="51" cy="24" r="4.5" fill="#28d7cc"/><path stroke="#af98f7" stroke-width="3" d="M28 36h7"/>`,
   library:`<g transform="rotate(-8 32 32)"><rect x="5" y="38" width="53" height="18" rx="5" fill="#ff8351"/><path fill="#fff1c9" d="M13 42h45v10H13z"/><rect x="10" y="22" width="50" height="17" rx="5" fill="#45c0f6"/><path fill="#cfedff" d="M10 26h40v9H10z"/><rect x="5" y="6" width="50" height="17" rx="5" fill="#f6bc3d"/><path fill="#fffaea" d="M14 10h41v9H14z"/><path fill="#ec5253" d="M40 11h7v17l-4-4-3 4z"/></g>`,
@@ -50,7 +49,9 @@ const mini={
   rocket:`<g transform="rotate(40 32 32)"><path fill="#ff9438" d="M23 44q0 11 9 19 9-8 9-19"/><path fill="#ffe477" d="M27 44l5 13 5-13"/><path fill="#fb4a58" d="M27 26Q8 34 12 54l16-9h8l16 9q4-20-15-28"/><path fill="#f7f4ff" d="M21 45Q14 19 32 1q18 18 11 44"/><path fill="#ffc3ba" d="M32 1q18 18 11 44h-9q9-19-2-44"/><circle cx="32" cy="25" r="7" fill="#4a9bea" stroke="#373f87" stroke-width="3"/><path fill="#ff5758" d="M23 13q4-9 9-12 6 4 9 12"/></g>`,
   eco:`<path fill="#ffdf94" d="M10 28 31 9l21 19v26H10z"/><path d="M5 31 31 8l26 23" stroke="#ff824e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path fill="#774941" d="M19 36h13v18H19z"/><path fill="#32ae65" d="M38 57Q24 33 62 29q2 30-24 28"/><path stroke="#b4f572" stroke-width="3" d="m34 59 19-20"/>`
 }
+function brandMark(){
+  return '<span class="diceMark"><img src="/campus/StepByStepStudy-transparent.png" alt="" width="1536" height="1024"></span><span class="brandName">Step By Step <span>Study</span></span>'
+}
 function art(id,size=36){
-  if(id==='logo')return `<img src="/studyverse.svg" class="svMark" alt="" width="${size}" height="${size}">`
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 64 64">${mini[id]}</svg>`
 }

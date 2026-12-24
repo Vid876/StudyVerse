@@ -169,5 +169,9 @@ test('previous receipts and refunds import once with unchanged balances',async t
 test('payment QR matrix uses the expected byte-mode encoding and fits all passes',()=>{
   const qr=require('node:vm').runInNewContext(require('node:fs').readFileSync('campus/upi-qr.js','utf8')+';paymentMatrix')
   assert.equal(hash(JSON.stringify(qr('upi://pay?pa=test%40bank&pn=Demo&am=99.00&cu=INR'))),'c9a59bfe7b1a171a57def13988fac77534f80573857e9032ff8849120e0b1fc8')
-  for(const p of plans)assert.equal(qr(paymentLink({...p,id:'SV123456789012'})).length,37)
+  for(const p of plans){
+    const link=paymentLink({...p,id:'SV123456789012'})
+    assert.equal(new URL(link).searchParams.get('tn'),'StepByStepStudy SV123456789012')
+    assert.equal(qr(link).length,37)
+  }
 })

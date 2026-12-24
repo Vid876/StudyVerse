@@ -42,7 +42,7 @@ async function emailReset(address,token){
   const url=(process.env.STUDYVERSE_ORIGIN||origin)+'/#reset-'+token
   const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},
-    body:JSON.stringify({from:process.env.STUDYVERSE_FROM,to:[address],subject:'Reset your StudyVerse password',
+    body:JSON.stringify({from:process.env.STUDYVERSE_FROM,to:[address],subject:'Reset your Step By Step Study password',
       text:'Use this private link within 15 minutes to reset your password. If you did not request this, ignore the message.\n\n'+url})})
   if(!response.ok)throw Error('Email unavailable')
 }

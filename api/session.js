@@ -26,7 +26,7 @@ module.exports=async function session(req,res){
     res.end(JSON.stringify(result.desk?{...result,serverTime:Date.now()}:result))
   }catch(err){
     if(err instanceof GameError)return res.writeHead(400).end(JSON.stringify({error:err.message}))
-    console.error('StudyVerse storage failure',String(err.code||err.name).slice(0,25))
+    console.error('Step By Step Study storage failure',String(err.code||err.name).slice(0,25))
     res.writeHead(503).end(JSON.stringify({error:'Cloud save unavailable. Please reconnect and try again.'}))
   }
 }

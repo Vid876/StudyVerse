@@ -5,7 +5,7 @@
 function neon(connection,raw=true){
   const url=new URL(connection)
   if(!['postgresql:','postgres:'].includes(url.protocol)||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(url.hostname)){
-    throw Error('StudyVerse requires its Neon database.')
+    throw Error('Step By Step Study requires its Neon database.')
   }
   const endpoint='https://'+url.hostname.replace(/^[^.]+\./,'api.')+'/sql'
   return async function sql(query,params=[]){

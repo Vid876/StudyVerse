@@ -21,8 +21,9 @@ function calendarEnd(start,months){
 const payee={address:'9305993685@ptsbi',name:'Vidya Chauahn'}
 const newID=()=>'SV'+crypto.randomBytes(6).toString('hex').toUpperCase()
 const fields='id,actor,plan,days,amount,state,created,paid,expires,refunded'
+// Compact the brand spaces to keep the full order ID within the 106-byte QR limit.
 function paymentLink(order){
-  const params={pa:payee.address,pn:payee.name,am:(order.amount/100).toFixed(2),cu:'INR',tn:'StudyVerse '+order.id}
+  const params={pa:payee.address,pn:payee.name,am:(order.amount/100).toFixed(2),cu:'INR',tn:'StepByStepStudy '+order.id}
   return 'upi://pay?'+Object.entries(params).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&')
 }
 function createSales({db,one,audit,limit}){

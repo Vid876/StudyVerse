@@ -11,7 +11,7 @@ const cost=[0,0,0,0,40,70,100,150]
 const dialog=$('dialog')
 let classicStudent,lockedRun=false
 function classicLimit(){
-  openDialog('plus','Continue with StudyVerse Plus',`<p>You've used your three free entries. Choose a Plus pass to play another game.</p>
+  openDialog('plus','Continue with Step By Step Study Plus',`<p>You've used your three free entries. Choose a Plus pass to play another game.</p>
     <a class="primary big" href="/#plans">View Plus plans</a>${btn('close','Keep browsing','link block')}`)
 }
 let state,space='game',team=false,muted=false,chatOpen=false,unread=0,focusMode=false,modal='',toastId,audio,look,history=[],materials=[],collection='All',query='',color=0
@@ -58,7 +58,7 @@ function api(action,fields={}){
       location.replace(action==='logout'?'/':'/#login')
       throw Error('Sign in to continue.')
     }
-    if(!res.ok)throw Error(result.error||'Could not reach StudyVerse.')
+    if(!res.ok)throw Error(result.error||'Could not reach Step By Step Study.')
     if(result.me&&JSON.stringify(result)!==JSON.stringify(state)){
       const expired=state?.me.registered&&!result.me.registered&&action==='hello'
       if(expired&&dialog.open)closeDialog()
@@ -83,7 +83,7 @@ function watchRoom(){
     try{
       if(!document.hidden&&Date.now()-lastActivity<(activeTeam()?600000:180000)){
         await api('hello')
-        if(misses)notify('Reconnected to StudyVerse.')
+        if(misses)notify('Reconnected to Step By Step Study.')
         misses=0
       }
     }catch{
@@ -138,7 +138,7 @@ function render(){
   const {me,members,run}=state
   $('nav').innerHTML=[['spaces','rooms','Rooms'],['projects','box','My builds'],['rewards','gift','Rewards']].map(([d,i,name],k)=>btn(d,icon(i)+`<span>${name}</span>`,k?'navbtn':'navbtn active',name)).join('')
   $('account').innerHTML=btn('rewards',money(me.coins),'wallet','Coin balance')+'<i></i>'+(me.registered?
-    btn('profile',`<span class="face">${portrait(me.look,39)}</span>${me.name}`+icon('down',16),'name'):
+    btn('profile',`<span class="face">${portrait(me.look,39)}</span><span class="profileName">${me.name}</span>`+icon('down',16),'name'):
     btn('login','Log in','plain')+btn('register','Sign up','primary small'))
   $('rooms').innerHTML=Object.keys(rooms).map((k,i)=>btn('room:'+k,`<span>${icon(k==='library'?'book':k,23)}</span>${['Game','Library','Study','Lounge','Café','Bedroom'][i]}`,'roomlink '+(space===k?'chosen':''),rooms[k])).join('')
   const people=(privateRoom()?[me]:members).map(p=>({...p,self:p.id===me.id}))
@@ -166,7 +166,7 @@ function renderChat(){
 function renderPanel(){
   const {me,game,level,run,members}=state,el=$('panel')
   if(lockedRun){
-    el.innerHTML=head('StudyVerse Plus','game')+'<p>All three free entries used.</p><a href="/#plans">View Plus plans</a>'+btn(host()?'stop':'leave',host()?'End challenge':'Leave team')
+    el.innerHTML=head('Step By Step Study Plus','game')+'<p>All three free entries used.</p><a href="/#plans">View Plus plans</a>'+btn(host()?'stop':'leave',host()?'End challenge':'Leave team')
     return
   }
   if(run){
@@ -438,9 +438,9 @@ document.addEventListener('submit',async e=>{
   }
 })
 async function init(){
-  $('logo').innerHTML=art('logo',43)
+  $('logo').innerHTML=brandMark()
   if(location.protocol==='file:'){
-    $('panel').innerHTML='<h2>Start StudyVerse</h2><p>Double-click Start StudyVerse.cmd in this folder to start the local server.</p><a href="http://127.0.0.1:3210/">Open StudyVerse</a>'
+    $('panel').innerHTML='<h2>Start Step By Step Study</h2><p>Use the launcher in this folder to start the local server.</p><a href="http://127.0.0.1:3210/">Open Step By Step Study</a>'
     return
   }
   $('panel').innerHTML='<h2>Opening your room…</h2>'
