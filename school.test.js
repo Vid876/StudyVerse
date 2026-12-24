@@ -45,7 +45,7 @@ test('guests can see public prices but cannot play, order or read private data',
   const visitor=client()
   const catalog=await visitor('catalog')
   assert.deepEqual(Object.keys(catalog).sort(),['guides','plans'])
-  assert.deepEqual(catalog.plans.map(p=>p.amount),[9900,24900])
+  assert.deepEqual(catalog.plans.map(p=>[p.months,p.amount]),[[3,1100],[6,4900],[12,9900],[24,14900]])
   for(const op of ['room','shop','order','reportPayment','report','startPractice','preferences','dashboard']){
     await assert.rejects(visitor(op),/Sign in to continue/)
   }

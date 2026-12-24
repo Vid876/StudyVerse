@@ -9,6 +9,11 @@ const purposes=['Play and build with friends','Read notes and PDFs','Focus on yo
 const levels=['Class 6–8','Class 9–12','College']
 const cost=[0,0,0,0,40,70,100,150]
 const dialog=$('dialog')
+let classicStudent,lockedRun=false
+function classicLimit(){
+  openDialog('plus','Continue with StudyVerse Plus',`<p>You've used your three free entries. Choose a Plus pass to play another game.</p>
+    <a class="primary big" href="/#plans">View Plus plans</a>${btn('close','Keep browsing','link block')}`)
+}
 let state,space='game',team=false,muted=false,chatOpen=false,unread=0,focusMode=false,modal='',toastId,audio,look,history=[],materials=[],collection='All',query='',color=0
 const host=()=>state.members[0].id===state.me.id
 const privateRoom=()=>space==='study'||space==='library'
@@ -102,6 +107,11 @@ function watchRoom(){
 function update(next){
   const old=state
   state=next
+  if(!next.run)lockedRun=false
+  else if(next.run.id!==old?.run?.id){
+    lockedRun=next.run.step<3&&!enterTrial(classicStudent,'classic',next.run.id)
+    if(lockedRun)classicLimit()
+  }
   const changedRoom=old&&old.code!==next.code
   if(changedRoom){
     team=state.members.length>1
@@ -155,6 +165,10 @@ function renderChat(){
 }
 function renderPanel(){
   const {me,game,level,run,members}=state,el=$('panel')
+  if(lockedRun){
+    el.innerHTML=head('StudyVerse Plus','game')+'<p>All three free entries used.</p><a href="/#plans">View Plus plans</a>'+btn(host()?'stop':'leave',host()?'End challenge':'Leave team')
+    return
+  }
   if(run){
     const {step,task}=run
     el.innerHTML=head(step===3?'Build complete!':`Step ${step+1} of 3`,step===3?'trophy':'box')+
@@ -322,10 +336,12 @@ async function act(data){
     case 'start':
       if(!host()){notify('The room host starts the game.');return}
       if(team&&state.members.length===1)return act('invite')
+      if(!(classicStudent.premium>Date.now())&&!entriesLeft(classicStudent))return classicLimit()
       beep(460);await api('start');break
     case 'stop':confirmAction('End the challenge?','done','Unfinished work will be lost for everyone in the room.');break
     case 'done':await api('end');closeDialog();window.scrollTo(0,0);break
     case 'answer':{
+      if(lockedRun)return classicLimit()
       const {id,step}=state.run
       const result=await api('answer',{run:id,step,answer:n,color})
       if(result.run?.step===step){notify('Try again. Check the hint.');beep(220)}
@@ -428,6 +444,8 @@ async function init(){
     return
   }
   $('panel').innerHTML='<h2>Opening your room…</h2>'
+  classicStudent=(await api('portal',{op:'me'})).profile
+  if(!classicStudent){location.replace('/#login');return}
   await api('hello')
   if(state.hosted)watchRoom()
   else{

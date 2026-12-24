@@ -8,14 +8,31 @@
 #passView[aria-busy] button{cursor:wait}
 #passView>h1{margin-bottom:10px}
 #passView .primary,#passView .soft{min-height:44px}
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.priceCard{display:flex;flex-direction:column;padding:clamp(18px,2vw,31px);box-shadow:0 6px 30px #182c5b09}
+.freePass,.trialNote,.plusPerks,.plusPerks span,.trialBadge,.priceCard h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.freePass{background:linear-gradient(110deg,#eefbf9,#f7fcff);border-color:#c5e7e4;margin:0 0 26px;gap:20px}
+.freePass h2{margin:0 0 5px}
+.freePass h2 span,.freePass strong,.plusPerks svg{color:#02765d}
+.freePass>div:first-child{flex:1 1 280px}
+.freePass p,.plusPerks,.trialNote{font-size:14px}
+.trialMeter{display:flex;gap:5px;margin-top:8px}
+.trialMeter i{height:6px;flex:1;background:#d7e5ec;border-radius:6px}
+.trialMeter .left{background:#05896e}
+.trialNote{margin:-10px 0 20px;color:#374578}
+.trialNote .link{text-decoration:underline;text-underline-offset:3px}
+.trialDialog{margin-top:20px}
+.trialBadge{background:#f1edff;color:#4a30be;padding:8px 13px;border-radius:12px;font-size:14px;font-weight:650;width:fit-content}
+.trialDialog .row{justify-content:start;margin-top:23px}
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0 21px}
+.priceCard{display:flex;flex-direction:column;box-shadow:0 6px 30px #182c5b09}
 .priceCard h3{margin:0}
-.bigPrice{font-size:clamp(32px,3vw,52px);font-weight:760;letter-spacing:-1.7px;margin:16px 0 2px}
-.bigPrice small{color:var(--muted);font-size:14px;font-weight:500;letter-spacing:0;white-space:nowrap}
-.priceCard ul{padding:0;list-style:none;margin:22px 0 25px;flex:1}
-.priceCard li{display:flex;gap:9px;margin-bottom:9px;color:#314061}
-.priceCard li:before{content:"✓";font-weight:800;color:#07856d}
+.termIcon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#e3f2ff;color:#1162c6}
+.priceCard:nth-child(2) .termIcon{color:#05765e;background:#d8f9eb}
+.priceCard:nth-child(3) .termIcon{color:white;background:#603bef}
+.priceCard:nth-child(4) .termIcon{color:#9f5313;background:#fff0d9}
+.bigPrice{font-size:clamp(34px,3vw,48px);font-weight:760;letter-spacing:-1.6px;line-height:1.22;margin:19px 0 0}
+.priceCard p{flex:1;margin:2px 0 20px}
+.priceCard button{padding:10px}
+.plusPerks{gap:8px 23px;color:#34456a}
 .termCard{border:2px solid #7556ee;background:linear-gradient(160deg,#edeaff,white 58%)}
 .passTag{border-radius:20px;background:#dbf7ef;color:#006757;font-size:13px;padding:4px 10px;font-weight:700}
 .passGuides svg{color:var(--main)}
@@ -50,8 +67,14 @@
 .skillLine{display:grid;grid-template-columns:minmax(95px,170px) 1fr auto}
 .skillLine progress{width:100%;min-width:0}
 #weekReport h3{margin:18px 0}
-@media(max-width:1150px){.prices{gap:11px}.priceCard li{font-size:14px}.plusBand{flex-wrap:wrap}.plusBand>div:last-child{margin-left:0}}
-@media(max-width:840px){.prices{grid-template-columns:1fr}.priceCard ul{margin:10px 0}.priceCard .bigPrice{margin:6px 0}.mathQuestion>div{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1150px){.prices{gap:11px}.plusBand{flex-wrap:wrap}.plusBand>div:last-child{margin-left:0}}
+@media(max-width:840px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}.mathQuestion>div{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){
+ .freePass{gap:14px}.priceCard{padding:13px}.priceCard h3{gap:6px}
+ .termIcon{width:26px;height:26px;border-radius:8px}.termIcon svg{width:17px;height:17px}
+ .priceCard p,.priceCard button{font-size:13px}.bigPrice{margin-top:12px}.priceCard button{padding:7px 3px}
+}
+@media(max-width:359px){.prices{grid-template-columns:1fr}}
 @media(max-width:660px){
  .plusBand,.passGuides{padding:18px;flex-wrap:wrap;gap:10px;margin:18px 0}
  .plusBand .passSymbol,.passGuides>svg{display:none}

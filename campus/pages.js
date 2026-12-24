@@ -3,6 +3,7 @@ let category=0,progressTab=0,tutorTopic=9,tutorLevel=1
 const filters=(items,action,index)=>`<div class="tabs">${items.map((label,i)=>btn(action+':'+i,label,'','',`aria-pressed="${index===i}"`)).join('')}</div>`
 function gamesPage(){
   return `<h1>Game Modes</h1><p class="sub">Play solo or share the desk with friends.</p>
+  ${trialNote()}
   <div class="modeGrid">${modes.map(([name,desc,glyph],i)=>btn(i===1?'go:live-0-0':'go:solo-'+i,`${icon(glyph,44)}<h3>${name}</h3><small>${desc}</small><b>Play</b>`,'mode')).join('')}</div>
   <h2 class="sectionTitle">Subject Master</h2><div class="subjects">${subjectList.map(([name,,t])=>btn('go:solo-5-'+t,icon('medal',25)+name,'subject')).join('')}</div>
   <h2 class="sectionTitle">Group study</h2><div class="previews">${[0,1,2,3].map(preview).join('')}</div>`
@@ -17,6 +18,7 @@ function solo(mode,t){
   const quiz=$('quiz')
   function finish(){
     active=false
+    history.replaceState(null,'')
     quiz.innerHTML=`<div class="centered">${art('gold',80)}<h1>${mode===2&&!lives?'Out of lives':mode===0&&performance.now()>=end?'Time’s up':'Session complete!'}</h1><p>${correct} correct · +${points} points</p>${btn('go:'+location.hash.slice(1),'Play again','primary')}${btn('go:progress','My Progress','soft')}</div>`
   }
   function askNext(){

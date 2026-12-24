@@ -1,6 +1,6 @@
 # StudyVerse
 
-[StudyVerse Plus](https://studyverse-self.vercel.app/#plans) offers short maths checks for free and longer tests, weekly reports and selected guides with a pass. The [revenue guide](REVENUE-MODEL.md) covers UPI review, pricing, refunds and example sales.
+[StudyVerse Plus](https://studyverse-self.vercel.app/#plans) offers three free game or study room entries per account in this browser. The trial counter is local and can reset when browser data is cleared. Short maths checks remain free. Plus includes unlimited game and room access, longer tests, weekly reports and selected guides. See the [English Plus brief](STUDYVERSE-PLUS-PROMPT.md) and [revenue guide](REVENUE-MODEL.md) for the four calendar passes and UPI review.
 
 Visitors can browse the homepage, virtual campus, room list, games, demo tutor, book catalogue and Plus pricing without an account. Starting a game, joining a room, accessing personal data or placing an order requires signing in. The selected activity opens after sign-up or sign-in. Returning users sign in by email or username. Existing Classic users can complete their profile through Settings. Administrators sign in separately at [StudyVerse Admin Login](https://studyverse-self.vercel.app/admin). See the [owner guide](OPERATIONS.md) for the protected dashboard, game rules, plans, receipts, blog, password recovery and capacity testing. The [English implementation brief](STUDYVERSE-BACKEND-PROMPT.md) lists the product goals and release criteria.
 

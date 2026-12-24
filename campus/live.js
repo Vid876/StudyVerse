@@ -202,6 +202,13 @@ function onlineDesk(h,t){
   function update(next){
     const changed=state?.code!==next.code||state?.me.id!==next.me.id
     const waiting=state?.waiting.length
+    // Only count a confirmed seat. Polling, reconnects and waiting for the host
+    // must never charge the learner for another visit.
+    if(next.desk&&changed&&!enterTrial(account,'live',next.code))return showEntryLimit()
+    if(!next.desk){
+      forgetLiveSeat(account)
+      if(!state&&!hasPlus()&&!entriesLeft(account))return showEntryLimit()
+    }
     state=next
     desk=next.desk
     if(!desk){
@@ -270,6 +277,7 @@ function onlineDesk(h,t){
     const form=e.target
     if(!['joinRoom','createRoom','sendMsg'].includes(form.id))return
     e.preventDefault()
+    if(form.id!=='sendMsg'&&!hasPlus()&&!entriesLeft(account))return showEntryLimit()
     if(form.id==='createRoom'){
       const [hall,topic]=form.elements.topic.value.split('-').map(Number)
       send('deskOpen',{hall,topic})

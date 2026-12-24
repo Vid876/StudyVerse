@@ -81,6 +81,7 @@ function gate(){
   }
 }
 function clearStudent(){
+  if(account)forgetLiveSeat(account)
   account=null
   localKey=''
   profile=initialProfile()
@@ -116,7 +117,7 @@ async function bootCampus(visit=true){
     const data=await portal('me')
     mailConnected=data.mail
     if(data.profile)useProfile(data.profile)
-    if(data.profile||!landing)render()
+    if(data.profile||!landing)render(visit)
     if(visit)portal('visit').catch(()=>{})
   }catch{
     if(landing&&!account)return

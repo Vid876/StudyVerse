@@ -80,6 +80,7 @@ function preview(i){
 function roomsPage(){
   return `<div class="row wrap"><h1>Choose Your Room</h1>${btn('go:campus',icon('map')+'Walk around campus','primary')}</div>
     <p class="sub">Select a stream or subject to start a four-seat study session.</p>
+    ${trialNote()}
     <div class="halls">${[1,2,3,4,0,5].map(i=>{
       const [name,tag,desc,glyph,color]=halls[i]
       return btn(`go:room-${i}-${halls[i][5][0]}`,`<span style="color:${color}">${icon(glyph,29)}${name}</span><b>${tag}</b><small>${desc}</small>`,'hall','',`style="--color:${color}"`)
@@ -102,7 +103,7 @@ function search(q){
   const items=[...navigation(),...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
   return items.filter(([,name])=>name.toLowerCase().includes(q.trim().toLowerCase())).slice(0,7)
 }
-function render(){
+function render(resuming=false){
   cleanup();cleanup=()=>{}
   modal.close()
   app.classList.remove('expanded')
@@ -123,9 +124,21 @@ function render(){
   if(!account&&!publicPages.includes(route))route='home'
   const views={home,plans:plansPage,practice:practicePage,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
   document.title=!account&&route==='home'?'StudyVerse | Live study rooms, maths quizzes and coding practice':`StudyVerse • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
-  if(route==='room'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=desk(+a,+b)
-  else if(route==='live'&&Array.isArray(halls[a])&&halls[a][5].includes(+b))cleanup=onlineDesk(+a,+b)
-  else if(route==='solo'&&(/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))))cleanup=solo(+a,Array.isArray(topics[b])?+b:null)
+  const validRoom=Array.isArray(halls[a])&&halls[a][5].includes(+b)
+  const validSolo=/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))
+  if((route==='room'&&validRoom)||(route==='solo'&&validSolo)){
+    // A reload resumes the current entry. Replays and hash navigation start new visits.
+    const entry=account.actor+location.hash
+    if(!hasPlus()&&!(resuming===true&&history.state?.freeEntry===entry)){
+      if(!enterTrial(account))return showEntryLimit()
+      history.replaceState({freeEntry:entry},'')
+    }
+    cleanup=route==='room'?desk(+a,+b):solo(+a,Array.isArray(topics[b])?+b:null)
+  }
+  else if(route==='live'&&validRoom){
+    if(!hasPlus()&&!entriesLeft(account)&&!readTrial(account).live)return showEntryLimit()
+    cleanup=onlineDesk(+a,+b)
+  }
   else{
     if(!Object.hasOwn(views,route))route='home'
     shell(views[route]())
@@ -185,5 +198,5 @@ window.addEventListener('keydown',e=>{
     app.classList.remove('expanded')
   }
 })
-window.addEventListener('hashchange',render)
+window.addEventListener('hashchange',()=>render())
 bootCampus()

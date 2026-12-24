@@ -73,20 +73,28 @@ test('each campus entrance leads to a populated room with three playable questio
   for(const book of books)for(const topic of book[5])assert(topics[topic])
   assert.match(peerReply('What is an array?',0),/index is 0/)
 })
-test('visitors can browse without a profile and their selected game is remembered at sign-in',async()=>{
+async function campusBrowser(){
   const nodes={},session=new Map(),location={hash:'',protocol:'http:'}
   const classList={remove(){},toggle(){}}
-  const document={addEventListener(){},documentElement:{classList},getElementById:id=>nodes[id]??={classList,focus(){},close(){}}}
+  const document={addEventListener(){},documentElement:{classList},getElementById:id=>nodes[id]??={classList,focus(){},close(){this.open=false},showModal(){this.open=true},replaceChildren(){this.innerHTML=''}}}
   const sessionStorage={getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)}
-  const context=vm.createContext({window:{addEventListener(){},scrollTo(){}},location,document,sessionStorage,
+  const saved=new Map()
+  const localStorage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}
+  const history={replaceState(state,_,hash){this.state=state;if(hash)location.hash=hash}}
+  const context=vm.createContext({window:{addEventListener(){},scrollTo(){}},location,document,sessionStorage,localStorage,history,
     AbortSignal,fetch:async()=>({ok:true,json:async()=>({profile:null,mail:false})})})
   const scripts=[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(name=>!name.endsWith('brand.js'))
   for(const file of scripts)await vm.runInContext(read(file),context,{filename:file})
-  const view=key=>{
+  const run=code=>vm.runInContext(code,context)
+  const view=(key,resume=false)=>{
     location.hash='#'+key
-    vm.runInContext('render()',context)
+    run('render('+resume+')')
     return nodes.app.innerHTML
   }
+  return {nodes,session,run,view,context}
+}
+test('visitors can browse without a profile and their selected game is remembered at sign-in',async()=>{
+  const {nodes,session,view}=await campusBrowser()
   assert.match(nodes.app.innerHTML,/Explore Campus/)
   assert.match(nodes.app.innerHTML,/href="#signup"/)
   assert.doesNotMatch(nodes.app.innerHTML,/entryForm|Total Points|Vidya|My Progress/)
@@ -101,6 +109,58 @@ test('visitors can browse without a profile and their selected game is remembere
     assert.equal(session.has('studyReturn'),false)
   }
   assert.match(view('unknown'),/Explore Campus/)
+})
+test('three free entries span activities, survive login and block every fourth entry path',async()=>{
+  const {nodes,run,view}=await campusBrowser()
+  run(`useProfile({actor:'alexa',premium:0})
+    solo=desk=onlineDesk=()=>{app.innerHTML='Playing';return ()=>{}}`)
+  assert.match(view('rooms'),/3 of 3 free entries left/)
+  assert.equal(view('solo-0'),'Playing')
+  assert.equal(view('solo-0',true),'Playing')
+  assert.match(view('games'),/2 of 3 free entries left/)
+  assert.equal(view('room-1-1'),'Playing')
+  assert.equal(view('live-0-0'),'Playing')
+  assert.equal(run('entriesLeft(account)'),1)
+  assert.equal(run("enterTrial(account,'live','AB1234')"),true)
+  assert.equal(run("enterTrial(account,'live','AB1234')"),true)
+  assert.equal(run("enterTrial(account,'live','FFE123')"),false)
+  run("clearStudent();useProfile({actor:'alexa',premium:0})")
+  for(const dest of ['room-1-1','solo-0','solo-4','solo-5-1','live-0-0']){
+    assert.match(view(dest),/All 3 free entries used/)
+    assert.equal(nodes.modal.open,true)
+    assert.match(nodes.modal.innerHTML,/View Plus plans/)
+    assert.match(nodes.modal.innerHTML,/Keep browsing/)
+  }
+  assert.equal(run("enterTrial(account,'classic','game')"),false)
+  run("useProfile({actor:'another',premium:0})")
+  assert.match(view('games'),/3 of 3 free entries left/)
+})
+test('an active pass bypasses the trial until expiry and does not spend free entries',async()=>{
+  const {run}=await campusBrowser()
+  run("useProfile({actor:'learner',premium:Date.now()+60000})")
+  for(let i=0;i<5;i++)assert.equal(run('enterTrial(account)'),true)
+  assert.equal(run('entriesLeft(account)'),3)
+  run('account.premium=Date.now()-1')
+  for(let i=0;i<3;i++)assert.equal(run('enterTrial(account)'),true)
+  assert.equal(run('enterTrial(account)'),false)
+  assert.equal(run('account.premium=Date.now()+60000;enterTrial(account)'),true)
+  assert.equal(run('account.premium=Date.now()-1;enterTrial(account)'),false)
+})
+test('public pricing, the order summary and receipts agree on all periods and legacy passes',async()=>{
+  const {run,context}=await campusBrowser()
+  context.plans=require('./sales').plans
+  const html=run('priceCards({plans,history:[],until:0})')
+  assert.equal((html.match(/data-pass="choose-/g)||[]).length,4)
+  assert.doesNotMatch(html,/₹249|undefined|90 days/)
+  for(const [i,label,price] of [[0,'3 months',11],[1,'6 months',49],[2,'1 year',99],[3,'2 years',149]]){
+    assert(html.includes('Choose '+label))
+    context.receipt={id:'sample',plan:context.plans[i].id,amount:price*100,created:1234,state:'review',submitted:'123456789012'}
+    const details=run('priceCards({plans,order:receipt,history:[receipt],until:0})')
+    assert.equal(details.split(label+' · ₹'+price).length,3)
+    assert.doesNotMatch(details,/data-pass="choose-/)
+  }
+  assert.equal(run("passTerm({days:30,plan:'plus30'},plans)"),'30 days')
+  assert.equal(run("passTerm({days:90,plan:'plus90'},plans)"),'90 days')
 })
 test('the local entry serves the complete demo and keeps the classic page and private sources separate',async t=>{
   const server=require('./server')

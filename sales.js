@@ -3,9 +3,21 @@ const crypto=require('node:crypto')
 const {check}=require('./game')
 const day=86400000
 const plans=[
-  {id:'plus30',days:30,amount:9900},
-  {id:'plus90',days:90,amount:24900}
+  {id:'plus3m',months:3,amount:1100},
+  {id:'plus6m',months:6,amount:4900},
+  {id:'plus12m',months:12,amount:9900},
+  {id:'plus24m',months:24,amount:14900}
 ]
+// Preserve the local time in India and clamp dates such as 31 August to
+// February's last day. The existing days column stores the actual interval.
+function calendarEnd(start,months){
+  const ist=330*60000
+  const end=new Date(start+ist)
+  const date=end.getUTCDate()
+  end.setUTCMonth(end.getUTCMonth()+months+1,0)
+  end.setUTCDate(Math.min(date,end.getUTCDate()))
+  return end.getTime()-ist
+}
 const payee={address:'9305993685@ptsbi',name:'Vidya Chauahn'}
 const newID=()=>'SV'+crypto.randomBytes(6).toString('hex').toUpperCase()
 const fields='id,actor,plan,days,amount,state,created,paid,expires,refunded'
@@ -28,7 +40,7 @@ function createSales({db,one,audit,limit}){
       await limit('order/'+actor,12,3600000)
       const saved=await one(`INSERT INTO sv_orders(id,actor,plan,days,amount,state,created)
         SELECT ?,?,?,?,?,'pending',? FROM sv_access WHERE actor=? AND access_end<=?
-        ON CONFLICT DO NOTHING RETURNING id`,[newID(),actor,plan.id,plan.days,plan.amount,now,actor,now])
+        ON CONFLICT DO NOTHING RETURNING id`,[newID(),actor,plan.id,(calendarEnd(now,plan.months)-now)/day,plan.amount,now,actor,now])
       check(saved,'You have an active pass or an open order. Refresh to see it.')
       await audit(actor,'pass_requested',saved.id)
     }
@@ -56,11 +68,14 @@ function createSales({db,one,audit,limit}){
       const order=await one("SELECT * FROM sv_orders WHERE id=? AND state='review'",[b.id])
       check(order,'Order already handled. Refresh the queue.')
       check(b.confirmed===true&&b.reference===order.submitted&&b.amount===+order.amount,'Match the reference and exact amount in your bank first.')
-      const saved=await one(`UPDATE sv_orders SET state='paid',receipt=submitted,paid=?,expires=?
+      // Orders created before the calendar passes retain their agreed day count.
+      const plan=plans.find(p=>p.id===order.plan)
+      const expires=plan?calendarEnd(now,plan.months):now+order.days*day
+      const saved=await one(`UPDATE sv_orders SET state='paid',receipt=submitted,paid=?,expires=?,days=?
         WHERE id=? AND state='review' AND submitted=? AND NOT EXISTS(SELECT 1 FROM sv_orders WHERE receipt=?)
         AND EXISTS(SELECT 1 FROM sv_profiles WHERE actor=? AND blocked=0)
         AND EXISTS(SELECT 1 FROM sv_access WHERE actor=? AND access_end<=?) RETURNING actor`,
-        [now,now+order.days*day,order.id,order.submitted,order.submitted,order.actor,order.actor,now])
+        [now,expires,(expires-now)/day,order.id,order.submitted,order.submitted,order.actor,order.actor,now])
       check(saved,'Check for a duplicate payment reference, an active pass or a suspended account.')
       await audit(actor,'payment_verified',order.id)
     }
@@ -77,6 +92,10 @@ function createSales({db,one,audit,limit}){
         COUNT(CASE WHEN paid IS NOT NULL THEN 1 END) AS verified,
         COUNT(CASE WHEN state='paid' AND expires>? THEN 1 END) AS active_paid,
         COALESCE(SUM(CASE WHEN state='paid' THEN amount ELSE 0 END),0) AS pass_net,
+        COUNT(CASE WHEN state='paid' AND plan='plus3m' THEN 1 END) AS plus3m,
+        COUNT(CASE WHEN state='paid' AND plan='plus6m' THEN 1 END) AS plus6m,
+        COUNT(CASE WHEN state='paid' AND plan='plus12m' THEN 1 END) AS plus12m,
+        COUNT(CASE WHEN state='paid' AND plan='plus24m' THEN 1 END) AS plus24m,
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus30' THEN 1 ELSE 0 END),0) AS monthly,
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus90' THEN 1 ELSE 0 END),0) AS quarterly
         FROM sv_orders WHERE days>0`,[Date.now()]),
@@ -88,4 +107,4 @@ function createSales({db,one,audit,limit}){
   }
   return {access,shop,manage,report}
 }
-module.exports={createSales,newID,paymentLink,plans}
+module.exports={createSales,newID,paymentLink,plans,calendarEnd}

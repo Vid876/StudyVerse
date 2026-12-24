@@ -33,14 +33,14 @@ function adminConsole(){
     return card('UPI orders · '+data.sales.waiting+' awaiting verification',
       '<p>Match the UTR and amount in your own bank or UPI history before activation. Review requests are shown first, up to 50 at a time.</p>'+
       table(['Order','Student','Pass','Amount','UTR','Status','Action'],data.orders.map(o=>[
-        esc(o.id)+'<br><small>'+date(o.created)+'</small>',esc(o.actor),o.days+' days',rupees(o.amount),esc(o.submitted||'—'),
+        esc(o.id)+'<br><small>'+date(o.created)+'</small>',esc(o.actor),passTerm(o,data.plans),rupees(o.amount),esc(o.submitted||'—'),
         ({review:'Needs review',pending:'Awaiting UTR',correct:'Correction requested'})[o.state],
         o.state==='review'?action('review', 'Review',o.id,'primary'):action('inspect','Profile',o.actor)
       ]),'No open orders.'))
   }
   function reviewOrder(id){
     const order=data.orders.find(o=>o.id===id)
-    popup('Verify UPI transfer',`<p><b>${esc(order.actor)} · ${order.days} days · ${rupees(order.amount)}</b><br>Order ${esc(id)}<br>Reported UTR ${esc(order.submitted)}</p>
+    popup('Verify UPI transfer',`<p><b>${esc(order.actor)} · ${passTerm(order,data.plans)} · ${rupees(order.amount)}</b><br>Order ${esc(id)}<br>Reported UTR ${esc(order.submitted)}</p>
       <form id="verifyOrder" method="post" class="stack"><input type="hidden" name="orderId" value="${esc(id)}">
       <label>UTR from the bank credit<input required name="reference" autocomplete="off" inputmode="numeric" maxlength="12" pattern="[0-9]{12}"></label>
       <label>Amount received in rupees<input required name="amount" type="number" min="0.01" step=".01"></label>
@@ -64,15 +64,16 @@ function adminConsole(){
     const {gross,refunds}=data.total
     return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(Math.abs(refunds)),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
       card('StudyVerse Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
-      <p>Paid passes excluding refunds · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>
+      <p>Paid passes excluding refunds · ${data.plans.map(p=>passTerm(p)+' × '+data.sales[p.id]).join(' · ')}</p>
+      ${data.sales.monthly||data.sales.quarterly?`<p>Previous offers · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>`:''}
       ${action('tab','Review UPI orders ('+data.sales.waiting+')','3')}`)+
       card('Record other income',`<p>Record non-pass payments only. Verify Plus payments in Subscriptions. Recording a refund ends the paid pass. Transfer the money back through your payment provider first.</p>
       <form class="row wrap" id="payment"><label>Username<input required name="actor"></label><label>Receipt reference<input required name="reference" minlength="3" maxlength="80"></label>
       <label>Amount in rupees<input required type="number" min="0.01" max="1000000" step=".01" name="amount"></label><button class="primary">Record payment</button></form>`)+
       card('Latest 50 transactions',table(['Reference','Username','Type','Date','Amount','Status'],data.receipts.map(r=>[esc(r.refund_of||r.reference),esc(r.actor),esc(r.plan),date(r.created),rupees(r.amount),r.refund_of?'Refund':r.refunded?'Refunded':action('refund','Record refund',r.reference)])))+
-      card('Plan a month · Example only',`<p>Free study rooms → Maths check → Parent chooses Plus → UPI credit → Verify in Subscriptions → Pass starts</p>
-        <p>Try different numbers of new or renewed passes. This estimate is separate from recorded sales. A 90-day pass counts once, when paid.</p>
-        <div class="forecast" id="forecast">${data.plans.map((p,i)=>`<label>${p.days}-day sales at ${rupees(p.amount)}<input type="number" step="1" min="0" max="1000000" value="${i?20:50}" required></label>`).join('')}
+      card('Plan a month · Example only',`<p>Three free entries → Parent chooses Plus → UPI credit → Verify in Subscriptions → Pass starts</p>
+        <p>Try different numbers of new or renewed passes. This estimate is separate from recorded sales. Each pass counts once, when paid.</p>
+        <div class="forecast" id="forecast">${data.plans.map((p,i)=>`<label>${passTerm(p)} · ${rupees(p.amount)}<input type="number" step="1" min="0" max="1000000" value="${i?20:50}" required></label>`).join('')}
           <label>Refunds in ₹<input type="number" min="0" step="0.01" value="0" required></label>
           <label>Other costs in ₹<input type="number" min="0" step="0.01" value="0" required></label></div>
         <output id="forecastResult" aria-live="polite"></output>`)

@@ -5,7 +5,7 @@ const crypto=require('node:crypto')
 const {DatabaseSync}=require('node:sqlite')
 const {sqliteAdapter}=require('./school-db')
 const {school}=require('./school')
-const {paymentLink,plans}=require('./sales')
+const {paymentLink,plans,calendarEnd}=require('./sales')
 const hash=v=>crypto.createHash('sha256').update(v).digest('hex')
 function setup(t){
   const db=new DatabaseSync(':memory:')
@@ -20,14 +20,55 @@ function setup(t){
   const staff=async(op,fields={})=>(await api.admin({op,...fields},'staff','local')).result
   return {db,query,alice:as('alice'),bob:as('bob'),staff}
 }
+test('calendar terms keep India time and clamp month-end and leap dates',()=>{
+  const at=s=>Date.parse(s+'T00:05:30.000+05:30')
+  for(const [start,months,end] of [
+    ['2026-12-01',3,'2027-03-01'],['2026-11-30',3,'2027-02-28'],
+    ['2023-08-31',6,'2024-02-29'],['2024-02-29',12,'2025-02-28'],
+    ['2023-04-19',24,'2025-04-19']
+  ])assert.equal(calendarEnd(at(start),months),at(end))
+})
+test('all four UPI passes agree on price and grant the full term from verification',async t=>{
+  const {alice,staff,db}=setup(t)
+  for(const [months,amount] of [[3,1100],[6,4900],[12,9900],[24,14900]]){
+    const plan='plus'+months+'m'
+    const {order}=await alice('order',{plan,consent:true,amount:1,months:100,days:1})
+    assert.equal(order.amount,amount)
+    assert.equal(new URL(order.upi).searchParams.get('am'),(amount/100).toFixed(2))
+    const details={id:order.id,reference:String(100000000000+months),amount,confirmed:true}
+    await alice('reportPayment',details)
+    db.prepare('UPDATE sv_orders SET created=1 WHERE id=?').run(order.id)
+    const verified=await staff('verifyOrder',details)
+    assert.equal(verified.sales[plan],1)
+    const row=db.prepare('SELECT * FROM sv_orders WHERE id=?').get(order.id)
+    assert.equal(row.expires,calendarEnd(row.paid,months))
+    assert.equal(row.expires-row.paid,row.days*86400000)
+    assert.equal((await alice('me')).profile.premium,row.expires)
+    await staff('refund',details)
+  }
+})
+test('retired day passes cannot be purchased but existing orders keep their original terms',async t=>{
+  const {alice,staff,db}=setup(t)
+  for(const [plan,days,amount] of [['plus30',30,9900],['plus90',90,24900]]){
+    await assert.rejects(alice('order',{plan,consent:true}),/Choose/)
+    const id='old'+days
+    db.prepare("INSERT INTO sv_orders(id,actor,plan,amount,days,created,state) VALUES(?,'alice',?,?,?,1,'pending')").run(id,plan,amount,days)
+    const details={id,reference:String(200000000000+days),amount,confirmed:true}
+    await alice('reportPayment',details)
+    await staff('verifyOrder',details)
+    const row=db.prepare('SELECT * FROM sv_orders WHERE id=?').get(id)
+    assert.equal(row.expires-row.paid,days*86400000)
+    await staff('refund',details)
+  }
+})
 test('UPI requests, review, matched bank credit, one grant, refund and independent free access',async t=>{
   const {alice,bob,staff}=setup(t)
-  const buy={plan:'plus30',consent:true,amount:1,days:500}
-  await assert.rejects(alice('order',{plan:'plus30'}),/adult/)
+  const buy={plan:'plus12m',consent:true,amount:1,days:500}
+  await assert.rejects(alice('order',{plan:'plus12m'}),/adult/)
   await assert.rejects(alice('order',{plan:'invalid',consent:true}),/Choose/)
   const {order}=await alice('order',buy)
   assert.equal(order.amount,9900)
-  assert.equal(order.days,30)
+  assert([365,366].includes(order.days))
   const link=new URL(order.upi)
   assert.equal(link.protocol,'upi:')
   assert.equal(link.searchParams.get('am'),'99.00')
@@ -58,10 +99,10 @@ test('UPI requests, review, matched bank credit, one grant, refund and independe
   const paid=await staff('dashboard')
   assert.equal(paid.total.gross,9900)
   assert.equal(paid.sales.active_paid,1)
-  assert.equal(paid.sales.monthly,1)
+  assert.equal(paid.sales.plus12m,1)
   assert.equal(paid.sales.waiting,0)
   const {profile}=await alice('me')
-  assert(profile.premium>Date.now()+29*86400000)
+  assert(profile.premium>Date.now()+364*86400000)
   assert(profile.benefits.length)
   await assert.rejects(alice('order',buy),/active pass/)
   const other=(await bob('order',buy)).order
@@ -94,12 +135,12 @@ test('server-marked maths checks, rolling reports and access expiry',async t=>{
   const result=await alice('finishPractice',attempt)
   assert.equal(result.score,result.paper.filter((q,i)=>q.answer===attempt.answers[i]).length)
   await assert.rejects(alice('finishPractice',attempt),/already scored/)
-  const buy={plan:'plus90',consent:true}
+  const buy={plan:'plus24m',consent:true}
   const initial=(await alice('order',buy)).order
   await alice('cancelOrder',{id:initial.id})
   const order=(await alice('order',buy)).order
-  assert.equal(order.amount,24900)
-  const data={id:order.id,reference:'001122334455',amount:24900,confirmed:true}
+  assert.equal(order.amount,14900)
+  const data={id:order.id,reference:'001122334455',amount:14900,confirmed:true}
   await alice('reportPayment',data)
   await staff('verifyOrder',data)
   for(let level=0;level<=2;level++){
@@ -125,7 +166,7 @@ test('previous receipts and refunds import once with unchanged balances',async t
   assert.equal(result.receipts.length,3)
   assert.equal(result.sales.pass_net,0)
 })
-test('payment QR matrix uses the expected byte-mode encoding and fits both passes',()=>{
+test('payment QR matrix uses the expected byte-mode encoding and fits all passes',()=>{
   const qr=require('node:vm').runInNewContext(require('node:fs').readFileSync('campus/upi-qr.js','utf8')+';paymentMatrix')
   assert.equal(hash(JSON.stringify(qr('upi://pay?pa=test%40bank&pn=Demo&am=99.00&cu=INR'))),'c9a59bfe7b1a171a57def13988fac77534f80573857e9032ff8849120e0b1fc8')
   for(const p of plans)assert.equal(qr(paymentLink({...p,id:'SV123456789012'})).length,37)

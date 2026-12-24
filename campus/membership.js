@@ -2,12 +2,63 @@
 const passDate=value=>new Date(+value).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
 const passCost=amount=>'₹'+(+amount/100).toLocaleString('en-IN')
 const hasPlus=()=>account?.premium>Date.now()
+
+// The trial is local to this browser. Keep it separate from resettable demo
+// points and use the server's account ID, never the learner's display name.
+const freeEntries=3
+const temporaryTrials=new Map()
+function readTrial(user){
+  const key='studyverse.trial.v1.'+user.actor
+  let saved
+  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+  return {used:0,...saved,...temporaryTrials.get(key),key}
+}
+function saveTrial(record){
+  try{
+    localStorage.setItem(record.key,JSON.stringify(record))
+    temporaryTrials.delete(record.key)
+  }catch{temporaryTrials.set(record.key,record)}
+}
+function entriesLeft(user){
+  return user?Math.max(0,freeEntries-readTrial(user).used):freeEntries
+}
+function enterTrial(user,kind,id){
+  if(!user)return false
+  if(user.premium>Date.now())return true
+  const record=readTrial(user)
+  if(id&&record[kind]===id)return true
+  if(record.used>=freeEntries)return false
+  record.used++
+  if(id)record[kind]=id
+  saveTrial(record)
+  return true
+}
+function forgetLiveSeat(user){
+  const record=readTrial(user)
+  if(record.live){delete record.live;saveTrial(record)}
+}
+function trialLabel(){
+  const left=entriesLeft(account)
+  return !account?'3 free entries after sign-in':left?left+' of 3 free entries left':'All 3 free entries used'
+}
+function trialNote(){
+  return hasPlus()?'':`<div class="trialNote">${icon('game',18)}<strong>${trialLabel()}</strong>${btn('go:plans','View Plus','link')}</div>`
+}
+function showEntryLimit(){
+  const back=route==='solo'?'games':'rooms'
+  history.replaceState(null,'','#'+back)
+  render()
+  popup('Continue with StudyVerse Plus',`<div class="trialDialog">
+    <div class="trialBadge">${icon('check',18)} 3 of 3 free entries used</div>
+    <p>You've used all three free entries. You need an active Plus pass to start another game or join a study room.</p>
+    <div class="row wrap">${btn('go:plans','View Plus plans '+icon('arrow',17),'primary')}${btn('close','Keep browsing','soft')}</div></div>`)
+}
 function passBanner(){
   const active=hasPlus()
   return `<section class="plusBand"><div class="passSymbol">${icon('star',24)}</div>
-    <div><h3>${active?'StudyVerse Plus · Active':'Try a free maths check'}</h3>
-      <p>${active?'Practise ten questions and review your last seven days.':'Three questions at your level. Get a worked solution for every answer.'}</p></div>
-    <div class="row wrap">${btn('go:practice',active?'Start practice':'Try for free','primary')}${btn('go:plans',active?'My pass':'View Plus','soft')}</div></section>`
+    <div><h3>${active?'StudyVerse Plus · Active':trialLabel()}</h3>
+      <p>${active?'Practise ten questions and review your last seven days.':'Use your free entries for solo games or study rooms. Continue with Plus after your third entry.'}</p></div>
+    <div class="row wrap">${btn('go:practice',active?'Start practice':'Free maths check',active?'primary':'soft')}${btn('go:plans',active?'My pass':'View Plus',active?'soft':'primary')}</div></section>`
 }
 const plansPage=()=>'<section id="passView"><p role="status">Checking your pass…</p></section>'
 const practicePage=plansPage
@@ -16,34 +67,37 @@ function priceCards(state){
   const {plans,order,history,until}=state
   const active=until>Date.now()
   const guides=(account?.guides||state.guides||[]).map(i=>esc(books[i][0])).join(', ')
+  const left=entriesLeft(account)
   const paid=plans.map((p,index)=>{
-    const saving=plans[0].amount*3-p.amount
-    return `<article class="panel priceCard ${index?'termCard':''}"><div class="row wrap"><h3>Plus · ${p.days} days</h3>${index&&saving>0?`<span class="passTag">Save ${passCost(saving)}</span>`:''}</div>
-      <div class="bigPrice">${passCost(p.amount)} <small>one payment</small></div>
-      <p>${index?'For a full revision term. Savings compared with three 30-day passes.':'A month of exam practice with fresh questions on each attempt.'}</p>
-      <ul><li>10-question maths tests</li><li>7-day report &amp; mistake review</li>${guides?'<li>Selected guides included</li>':''}</ul>
-      ${active?'<small>Available again after your pass ends</small>':order?'<small>Finish your current order first</small>':passButton('choose-'+p.id,'Choose '+p.days+' days',index?'primary':'soft')}</article>`
+    const term=passTerm(p)
+    return `<article class="panel priceCard ${p.months===12?'termCard':''}">
+      <h3><span class="termIcon">${icon(['rocket','book','star','trophy'][index],21)}</span>${term}</h3>
+      <div class="bigPrice">${passCost(p.amount)}</div><p>One-time payment</p>
+      ${active?'<small>Available after your pass ends</small>':order?'<small>Finish your current order first</small>':passButton('choose-'+p.id,'Choose '+term,p.months===12?'primary':'soft')}</article>`
   }).join('')
-  const orders=history.map(item=>`<div class="pastOrder"><div><b>${item.days}-day pass · ${passCost(item.amount)}</b><p>${esc(item.id)} · ${passDate(item.created)}</p></div>
+  const orders=history.map(item=>`<div class="pastOrder"><div><b>${passTerm(item,plans)} · ${passCost(item.amount)}</b><p>${esc(item.id)} · ${passDate(item.created)}</p></div>
     <b>${item.state==='refunded'?'Refund recorded':item.state==='declined'?'Not verified · contact support':item.expires>Date.now()?'Active until '+passDate(item.expires):'Ended '+passDate(item.expires)}</b></div>`).join('')
   return `<div class="row wrap"><h1>StudyVerse Plus</h1>${account?passButton('refresh',icon('calendar',16)+'Refresh status','soft'):''}</div>
-    <p class="sub">Choose a fixed period. No automatic renewals. Your study rooms and games stay free.</p>
-    ${order?checkoutCard(order,state.payee):''}
-    ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>Plus is active</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.</p></div>${btn('go:practice','Practise & view report','primary')}</div>`:''}
-    <div class="prices"><article class="panel priceCard"><h3>Free</h3><div class="bigPrice">₹0 <small>always</small></div>
-       <p>Explore the campus and learn together with friends.</p>
-       <ul><li>Four-player study rooms</li><li>3-question maths checks</li><li>Guides with practice points</li></ul>
-       ${btn('go:practice','Try a free check','soft')}</article>${paid}</div>
+    <p class="sub">One payment for the full period. No automatic renewals.</p>
+    ${order?checkoutCard(order,state.payee,plans):''}
+    ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>Plus is active</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.</p></div>${btn('go:games','Play games','primary')}</div>`:
+      `<section class="panel freePass"><div><h2>Free <span>₹0</span></h2>
+        <p>Try any mix of solo games and study rooms. You'll need Plus for your fourth entry.</p></div>
+        <div><strong>${trialLabel()}</strong><div class="trialMeter" aria-hidden="true">${[1,2,3].map(i=>'<i class="'+(i<=left?'left':'')+'"></i>').join('')}</div></div>
+        ${left?btn('go:games','Browse games','soft'):btn('go:practice','Free maths check','soft')}</section>`}
+    <h2>Choose your Plus pass</h2>
+    <div class="prices">${paid}</div>
+    <div class="plusPerks">${['Unlimited games & room entries','10-question maths tests','7-day report & mistake review'].map(label=>`<span>${icon('check',18)}${label}</span>`).join('')}</div>
     ${guides?`<div class="panel passGuides">${icon('book',24)}<div><h3>Guides included with Plus</h3><p>${guides}. Read during your pass without spending points.</p></div>${btn('go:books','Explore guides','soft')}</div>`:''}
     <section class="panel passInfo"><h2>How payment works</h2>
     <p>An adult chooses a pass, pays the exact amount via UPI and submits the 12-digit UPI reference. Your pass starts after the owner matches the payment in the bank account. Check this page for the result.</p>
     <p>For a missing payment or refund request, email <a href="mailto:vidyachauhan687@gmail.com">Vidya Chauhan</a> with your order ID. Do not send a PIN, OTP or bank statement.</p></section>
     ${orders?'<section class="panel passInfo"><h2>Order history</h2>'+orders+'</section>':''}`
 }
-function checkoutCard(order,payee){
+function checkoutCard(order,payee,plans){
   const waiting=order.state==='review',correct=order.state==='correct',amount=passCost(order.amount)
   const title=waiting?'Awaiting payment verification':correct?'Check your payment reference':'Pay '+amount+' by UPI'
-  return `<section class="panel payBox"><div class="row wrap"><h2>${title}</h2><b class="passTag">${order.days} days · ${amount}</b></div>
+  return `<section class="panel payBox"><div class="row wrap"><h2>${title}</h2><b class="passTag">${passTerm(order,plans)} · ${amount}</b></div>
     <p>Order <b>${esc(order.id)}</b> · Keep this ID for support.</p>
     ${waiting?`<p>Reference ending in ${esc(order.submitted.slice(-4))} received. Refresh after the owner verifies your transfer. Please do not pay again.</p>`:
       `${correct?'<p>The owner could not match your UTR. Recheck the completed transfer and correct the reference below. Do not pay twice.</p>':
@@ -122,18 +176,24 @@ function membershipView(view){
       account.benefits=hasPlus()?account.guides||[]:[]
       modal.close()
       show(priceCards(state))
+      const requested=location.hash.match(/^#plans-(plus\d+m)$/)
+      if(requested&&op==='shop'){
+        history.replaceState(null,'','#plans')
+        choose(requested[1])
+      }
       if(op!=='shop')root.scrollIntoView({block:'start'})
     }
   }
   function choose(id){
+    const plan=state.plans.find(p=>p.id===id)
+    if(!plan||state.order||hasPlus())return
     if(!account){
-      sessionStorage.setItem('studyReturn','plans')
+      sessionStorage.setItem('studyReturn','plans-'+id)
       go('signup')
       return
     }
-    const plan=state.plans.find(p=>p.id===id)
-    popup('StudyVerse Plus · '+plan.days+' days',`<form method="post" id="passConsent" class="stack">
-      <p>Pay <b>${passCost(plan.amount)}</b> once by UPI. Access starts after manual verification and ends after ${plan.days} days. No auto-renewal.</p>
+    popup('StudyVerse Plus · '+passTerm(plan),`<form method="post" id="passConsent" class="stack">
+      <p>Pay <b>${passCost(plan.amount)}</b> once by UPI for <b>${passTerm(plan)}</b>. Access starts after manual verification. No auto-renewal.</p>
       <p>Under 18? Ask a parent or guardian to review this order and handle payment.</p>
       <input type="hidden" name="plan" value="${id}">
       <label class="permission"><input type="checkbox" required name="adult"> I am 18 or older and purchasing for myself or as a parent or guardian.</label>
