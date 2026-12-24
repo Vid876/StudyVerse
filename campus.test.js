@@ -110,6 +110,38 @@ test('visitors can browse without a profile and their selected game is remembere
   }
   assert.match(view('unknown'),/Explore Campus/)
 })
+test('student registration suggests a game name and offers selectable study details',async()=>{
+  const {run,view}=await campusBrowser()
+  const html=view('signup')
+  assert.match(html,/<select name="age" required>/)
+  for(const n of [8,12,18,100])assert(html.includes('<option>'+n+'</option>'))
+  for(const label of ['Class 6','Class 7','Class 8','Class 12','College','Graduation','Postgraduate']){
+    assert(html.includes('>'+label+'</option>'))
+  }
+  assert.match(html,/id="studyGoal" name="goal" role="combobox"/)
+  assert.match(html,/name="phone"[^>]*>/)
+  assert.doesNotMatch(html,/name="phone"[^>]*required/)
+  assert.match(html,/name="consent" required/)
+  assert.match(html,/id="gameName" name="name"[^>]+value="[a-zA-Z0-9_]{3,18}"/)
+  assert(run("Array.from({length:200},suggestNickname).every(n=>/^[a-zA-Z0-9_]{3,18}$/.test(n))"))
+  assert.match(run("studyFields({grade:'Graduate',goal:'Drawing'})"),/value="Graduate" selected>Graduation/)
+  assert.match(run("studyFields({grade:'Diploma',goal:'Drawing'})"),/value="Drawing"/)
+  assert.match(html,/name="password" minlength="8" maxlength="100"/)
+  for(const route of ['login','reset-example']){
+    const form=view(route)
+    assert.match(form,/id="togglePassword"/)
+    assert.doesNotMatch(form,/id="nameEditor"|name="age"|name="goal"/)
+  }
+  assert.doesNotMatch(view('forgot'),/id="togglePassword"/)
+})
+test('study choices prioritize word starts and email completion only suggests a matching provider',async()=>{
+  const {run}=await campusBrowser()
+  assert.deepEqual([...run("goalSuggestions(' a ').slice(0,3)")],['AI & Machine Learning','Arts','Algebra'])
+  assert.deepEqual([...run("goalSuggestions('coD')")],['Coding'])
+  assert.deepEqual([...run("goalSuggestions('chess')")],[])
+  assert.deepEqual([...run("emailSuggestions('user@g')")],['user@gmail.com'])
+  for(const v of ['user','user@example.org','user@@','@gmail'])assert.equal(run('emailSuggestions('+JSON.stringify(v)+').length'),0)
+})
 test('three free entries span activities, survive login and block every fourth entry path',async()=>{
   const {nodes,run,view}=await campusBrowser()
   run(`useProfile({actor:'alexa',premium:0})

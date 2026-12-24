@@ -38,12 +38,39 @@
 .gateForm a:hover,.blogLink:hover,.welcome a:hover{text-decoration:underline}
 .entryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 .entryGrid>*{min-width:0}
-.gateForm input:not([type=checkbox]),.entryGrid input,.entryGrid select{background:white;min-height:45px;font-size:15px}
+.gateForm input:not([type=checkbox]),.entryGrid input:not([type=checkbox]),.entryGrid select{background:white;min-height:45px;font-size:15px}
 .gateForm label small{color:var(--muted);font-weight:400}
 .gateForm .wide,.permission,#entryAlert{grid-column:1/-1}
 .gateForm .primary{min-height:48px;font-size:16px}
+.gateForm .studentSignup{grid-template-columns:repeat(6,minmax(0,1fr));gap:15px 16px;align-items:start}
+.studentSignup>:is(label:not(.permission),.studyPicker,.studentPassword){grid-column:span 3}
+.studentSignup>label.studentAge{grid-column:span 1}
+.studentSignup>label.schoolLevel{grid-column:span 2}
+.gateForm .studentSignup :is(input:not([type=checkbox]),select),.passwordBox input{width:100%;display:block;margin:6px 0 0}
+.studentSignup select{cursor:pointer;padding-inline:9px}
+.studentSignup select:invalid{color:var(--muted)}
+.studentSignup option,.studentSignup optgroup{color:var(--ink)}
+.studyPicker,.passwordBox{position:relative}
+.studyPicker:after{content:"";position:absolute;right:15px;bottom:20px;border:solid #53647b;border-width:0 2px 2px 0;width:6px;height:6px;transform:rotate(45deg);pointer-events:none}
+#entryForm #studyGoal{padding-right:32px}
+.studyPicker [role=listbox]{position:absolute;z-index:5;top:calc(100% + 4px);width:100%;max-height:min(218px,35dvh);overflow:auto;overscroll-behavior:contain;border:1px solid #d7dff1;background:white;box-shadow:0 10px 30px #233e7424;border-radius:11px;padding:4px}
+.studyPicker [role=option]{padding:11px;cursor:pointer;border-radius:7px;font-size:15px}
+.studyPicker [role=option]:hover,.studyPicker [aria-selected=true]{background:#eeebff;color:#4529bb}
+#entryForm .passwordBox input{padding-right:68px}
+.passwordBox button{position:absolute;inset:1px 1px 1px auto;min-width:60px}
+#passwordHint:not(:empty){display:block;color:#924108;margin-top:4px;font-weight:600}
+#passwordHint.ready{color:#067052}
+.gameName{background:#f0eeff;color:#322279;padding:5px 14px;border-radius:11px;font-size:14px}
+.gameName>.row{gap:9px}
+.gameName span{flex:1;overflow-wrap:anywhere}
+.gameName strong{color:#4a2ac7}
+.gameName .link{min-height:38px}
+#nameEditor{padding:6px 0 9px}
+#nameEditor .row{margin:6px 0}
+#entryForm #gameName{margin:0}
+#nameEditor .soft{flex:none;min-height:45px;padding:8px 11px;background:white}
 .gateForm .permission,.permission{display:flex;align-items:flex-start;gap:10px;font-weight:500;color:#405174}
-.permission input{width:17px;height:17px;flex:none;margin:2px 0}
+.permission input{width:18px;height:18px;flex:none;margin:2px 0}
 .gateForm .forgotLink{text-align:right;font-size:14px}
 .gateSwitch{text-align:center;margin:21px auto 0}
 .quickLogin{display:none;white-space:nowrap}
@@ -169,6 +196,22 @@
  .figure{padding:13px}
  .figure p,.figure small{font-size:12px}
  .barDay small{font-size:10px}
- .gateForm .entryGrid label:nth-child(1),.gateForm .entryGrid label:nth-child(2),.gateForm .entryGrid label:nth-child(6){grid-column:span 2}
 }
-@media(max-width:410px){.entryGrid{display:flex;flex-direction:column;gap:7px}.gateForm .entryGrid label small{font-size:11px}.gateForm .entryGrid label input{margin:4px 0 6px}}
+@media(max-width:410px){#prefs .entryGrid{display:flex;flex-direction:column;gap:7px}}
+@media(max-width:560px),(min-width:761px) and (max-width:900px){
+ .gateForm .studentSignup{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+ .gateForm .studentSignup :is(input:not([type=checkbox]),select){margin:4px 0 0}
+ .gateForm h2{font-size:clamp(22px,6vw,27px);letter-spacing:-.75px}
+ .gateForm .quickLogin{white-space:nowrap;font-size:14px}
+ .gameName{padding:6px 11px}
+ .gameName strong{display:block}
+ .studyPicker [role=listbox]{max-height:min(192px,35dvh)}
+}
+@media(max-width:560px){
+ .gate .welcome{padding:14px 18px;min-height:66px;gap:0}
+ .gate .welcome h1{display:none}
+ .gate .welcome .gateBack{top:22px}
+ .gateMain{padding:19px 17px}
+ .gateForm .gateSwitch{margin:14px 0 4px}
+ .gateForm:has(.studentSignup) .gateSwitch{display:none}
+}
