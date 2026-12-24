@@ -73,6 +73,60 @@ test('each campus entrance leads to a populated room with three playable questio
   for(const book of books)for(const topic of book[5])assert(topics[topic])
   assert.match(peerReply('What is an array?',0),/index is 0/)
 })
+test('courtyard draws all six entrances at the walk targets without image requests',async()=>{
+  const {courtyard}=await import('./campus/courtyard.mjs')
+  const scene=courtyard(doors,new Date(2026,1,1,3,20))
+  assert.match(scene,/viewBox="0 0 1200 750"/)
+  assert.doesNotMatch(scene,/<image|<img|https?:|data:image/i)
+  assert.doesNotMatch(read('campus/stage.css')+read('campus/walk.js'),/quad\.png/)
+  assert.doesNotMatch(read('index.html'),/courtyard\.mjs/)
+  for(const [id,x,y] of doors){
+    assert.ok(scene.includes(`data-building="${id}" transform="translate(${x*12} ${y*7.5})"`))
+  }
+  for(const [,id] of scene.matchAll(/(?:href="|url\()#([\w-]+)/g))assert.ok(scene.includes(`id="${id}"`),id)
+  assert.match(scene,/id="quadHour"[^>]*rotate\(100\)/)
+  assert.match(scene,/id="quadMinute"[^>]*rotate\(120\)/)
+})
+test('campus walks finish at the selected room and can be interrupted or skipped',()=>{
+  let frame,click,keydown,room,now=0
+  const node={classList:{toggle(){},remove(){},add(){}},style:{setProperty(){}},
+    setAttribute(){},removeAttribute(){},contains:()=>true,
+    getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),querySelector:()=>node}
+  const ctx={
+    $:()=>node,profile:{motion:true},matchMedia:()=>({matches:false}),modal:{},
+    app:{addEventListener:(_,fn)=>{click=fn},removeEventListener(){}},
+    window:{addEventListener:(type,fn)=>{if(type==='keydown')keydown=fn},removeEventListener(){}},
+    performance:{now:()=>now},requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){frame=null},
+    setTimeout:fn=>fn(),clearTimeout(){},go:key=>{room=key}
+  }
+  const stop=vm.runInNewContext(src+'\nwalk()',ctx)
+  const target={closest:()=>null,matches:()=>false}
+  const choose=i=>click({target:{closest:s=>s==='[data-hall]'?{dataset:{hall:i}}:null}})
+  function finish(){
+    for(let i=0;frame&&i<200;i++){
+      const tick=frame;frame=null;tick(now+=25)
+    }
+    assert.ok(!frame,'walk did not stop')
+  }
+  for(const [clientX,clientY] of [[0,0],[100,100],[50,57]]){
+    click({target,clientX,clientY});finish()
+  }
+  choose(4)
+  keydown({target,key:'Escape',type:'keydown'})
+  finish()
+  assert.equal(room,undefined)
+  for(const [i,x,y] of doors){
+    choose(i);finish()
+    assert.equal(room,`room-${i}-${halls[i][5][0]}`)
+    assert.equal(node.style.left,x+'%')
+    assert.equal(node.style.top,y+'%')
+  }
+  ctx.profile.motion=false
+  choose(2)
+  assert.ok(!frame)
+  assert.equal(room,'room-2-'+halls[2][5][0])
+  stop()
+})
 async function campusBrowser(){
   const nodes={},session=new Map(),location={hash:'',protocol:'http:'}
   const classList={remove(){},toggle(){}}
@@ -270,9 +324,10 @@ test('the local entry serves the complete demo and keeps the classic page and pr
   const html=await (await get('')).text()
   assert.match(html,/campus\/studio.js/)
   const files=[...html.matchAll(/(?:href|src)="([^"]+\.(?:svg|png|css|js))"/g)].map(m=>m[1])
-  for(const name of new Set([...files,'campus/rooms.png','campus/quad.png'])){
+  for(const name of new Set([...files,'campus/rooms.png','campus/courtyard.mjs'])){
     const res=await get(name)
     assert.equal(res.status,200,name)
+    if(name.endsWith('.mjs'))assert.match(res.headers.get('content-type'),/javascript/)
     if(name.endsWith('.js'))new vm.Script(await res.text(),{filename:name})
     else await res.body.cancel()
   }
@@ -291,7 +346,7 @@ test('the local entry serves the complete demo and keeps the classic page and pr
   assert.match(brand,/mailto:vidyachauhan687@gmail.com/)
   assert.equal((brand.match(/class="svPhone" href="tel:/g)||[]).length,2)
   assert.doesNotMatch(read('campus/studio.js')+read('campus/account.js'),/href="\/blog"/)
-  for(const file of ['data/studyverse.db','campus/DEMO.md','cloud.js','postgres.js','sales.js','practice.js']){
+  for(const file of ['data/studyverse.db','campus/quad.png','campus/DEMO.md','cloud.js','postgres.js','sales.js','practice.js']){
     assert.equal((await get(file)).status,404)
   }
 })

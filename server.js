@@ -54,8 +54,8 @@ const {sessions,action,throttle,createSession,emit,expire,changeToken}=createGam
     .all().map(u=>({...u,look:JSON.parse(u.look)}))
 })
 const assets=['index.html','careers.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','icons.js','room.js','build.js','materials/catalog.json',
-  ...['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','StepByStepStudy-transparent.png','hero.png','rooms.png','quad.png','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
-const mime={svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
+  ...['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','StepByStepStudy-transparent.png','hero.png','rooms.png','courtyard.mjs','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js'].map(file=>'campus/'+file)]
+const mime={svg:'image/svg+xml',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',txt:'text/plain; charset=utf-8'}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")

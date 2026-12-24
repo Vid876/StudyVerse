@@ -1,8 +1,73 @@
-#quad{position:relative;isolation:isolate;aspect-ratio:1.6;max-width:min(100%,115vh);margin:auto;border-radius:18px;background:#c5eaff url(quad.png) center/100% 100%;overflow:hidden;box-shadow:0 6px 18px #001a3630;cursor:crosshair}
-.door{position:absolute;translate:-50% -195%;background:color-mix(in srgb,var(--color) 70%,#07162e);border:2px solid #fff9;box-shadow:0 4px 9px #08233c66;border-radius:22px;padding:7px 12px;color:white;font-size:clamp(11px,1vw,16px);white-space:nowrap;z-index:2}
-.door:after{content:'';position:absolute;top:100%;border:7px solid transparent;border-top-color:#fff;left:calc(50% - 7px)}
-.door:hover{translate:-50% -205%}
-#walker{position:absolute;translate:-50% -98%;width:8.7%;min-width:37px;pointer-events:none;z-index:3;transition:opacity .28s}
+/* Interactive campus. The SVG uses the same coordinate system as the walker. */
+#campusView{max-width:1180px;margin:auto}
+.campusHeader>.row{gap:9px}
+.campusHeader+.sub{margin:6px 0 16px}
+#campusLight{border:1px solid var(--line);background:white}
+#campusLight:not(.night) .sun,#campusLight.night .moon{display:none}
+#campusLight.night{background:#28344c;color:#ffe0a4}
+#quad{
+  --lamp-glow:0;--zenith:#6bb9ed;--horizon:#fff1cb;--hills:#82b2ba;--ridge:#619f82;--birds:#315171;
+  --path-top:#f2d8ac;--path-foot:#e3bb88;--grass-top:#b5d264;--grass-foot:#78b448;
+  --pane-top:#264665;--pane-foot:#71b7bd;--entrance:#3e2d32;
+  position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:1.6;
+  width:min(100%,120vh);margin:auto;border-radius:20px;overflow:hidden;
+  background:linear-gradient(#a7dbf4,#f8e1b8 45%,#e3bd88);box-shadow:0 10px 32px #4930151f;cursor:crosshair;
+}
+#quad.night{
+  --lamp-glow:1;--zenith:#192854;--horizon:#8d87c6;--hills:#595889;--ridge:#344c6b;--birds:#ebd4b5;
+  --path-top:#a6a5bd;--path-foot:#837f96;--grass-top:#5a866d;--grass-foot:#436556;
+  --pane-top:#ff954c;--pane-foot:#fff1ab;--entrance:#9d562e;
+}
+#quadArt,.quadScene,.walkRoute{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#quadArt{transition:opacity .15s;opacity:0}
+#quad.ready #quadArt{opacity:1}
+#quad .afterDark,#quad.night .daySun{opacity:0}
+#quad.night .afterDark{opacity:1}
+#quad .grounds,#quad .treeline,#quad .clouds{transition:filter .45s,opacity .45s}
+#quad.night .treeline{filter:brightness(.54) hue-rotate(58deg)}
+#quad.night .grounds{filter:brightness(.79) saturate(.8)}
+#quad.night .clouds{opacity:.18}
+#quad .clouds{animation:quadDrift 29s ease-in-out infinite alternate}
+#quad .swallows{animation:quadFlight 11s ease-in-out infinite alternate}
+#quad .campusFlag{transform-origin:0 -238px;animation:quadBreeze 2.4s ease-in-out infinite alternate}
+#quad .waterRing{animation:quadRipple 2.9s ease-out infinite}
+#quad .jets{stroke-dasharray:13 8;animation:quadSpray 1s linear infinite}
+#quad .petal{animation:quadLeaf 9s linear infinite}
+#quad.night .twinkle:nth-child(odd){animation:quadTwinkle 2.5s infinite alternate}
+#quad.paused *,#quad.paused *::after{animation-play-state:paused!important}
+#quad .walkRoute path[d]{stroke:#845025;stroke-dasharray:2 14;stroke-linecap:round;stroke-width:6;fill:none;animation:quadRoute .68s linear infinite}
+#quad.night .walkRoute path[d]{stroke:#fff6ae}
+@keyframes quadRoute{to{stroke-dashoffset:-32}}
+@keyframes quadTwinkle{to{opacity:.2}}
+@keyframes quadDrift{from{transform:translateX(-95px)}to{transform:translateX(125px)}}
+@keyframes quadFlight{0%{transform:translate(-90px,10px)}45%{transform:translate(12px,-14px)}100%{transform:translate(120px,5px)}}
+@keyframes quadBreeze{to{transform:skewY(7deg) scaleX(.83)}}
+@keyframes quadSpray{to{stroke-dashoffset:-42}}
+@keyframes quadRipple{from{transform:scale(.44);opacity:.9}to{transform:scale(1.4);opacity:0}}
+@keyframes quadLeaf{
+  0%,100%{opacity:0}15%,76%{opacity:.95}
+  0%{transform:translate(-22px,-30px) rotate(20deg)}
+  30%{transform:translate(32px,43px) rotate(130deg)}
+  65%{transform:translate(8px,96px) rotate(270deg)}
+  100%{transform:translate(67px,180px) rotate(490deg)}
+}
+.door{position:absolute;translate:-50% -100%;width:25.5%;height:23%;border-radius:18px;z-index:2;align-items:end;-webkit-tap-highlight-color:transparent}
+.door::after{content:"";position:absolute;top:-18%;height:24%;width:55%}
+.door[data-hall="2"]::after{top:-42%;height:48%;width:34%}
+.door>span{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;justify-content:center;
+  font-size:clamp(11px,1.46cqw,16px);background:#142031f5;color:white;padding:.42em .89em;
+  border-radius:22px;box-shadow:0 3px 6px #30211d47,0 0 0 1.5px #fffc;translate:0 93%;
+  transition:background .18s,translate .18s;
+}
+.door>span>svg{color:#f9d394}
+.shortHall{display:none}
+#quad .door:hover{filter:none}
+#quad .door:is(:hover,:focus-visible,.target)>span{background:var(--color);translate:0 84%;box-shadow:0 0 0 2px white,0 5px 12px #35201f42}
+#quad .door:focus-visible{outline:3px solid white;outline-offset:2px;box-shadow:0 0 0 7px #212123}
+#quad .door.target:before{content:"";position:absolute;bottom:0;width:24%;height:44%;background:#fff2ad9c;box-shadow:0 0 28px 11px #ffef82d1;border-radius:50% 50% 0 0}
+#quad.mapOnly .door{height:20%;background:#fff7}
+#walker{position:absolute;translate:-50% -98%;width:6%;min-width:29px;pointer-events:none;z-index:3;transition:opacity .28s}
 #walker.arrived{opacity:0}
 .walkerBody{transform-origin:bottom;scale:var(--depth)}
 .left .walkerBody{transform:scaleX(-1)}
@@ -11,10 +76,43 @@
 .walking svg{animation:bounce .32s ease-in-out infinite}
 .walking .limb{transform-box:fill-box;transform-origin:top center;animation:swing .62s linear infinite}
 .walking .l1{animation-delay:-.31s}
-#walker b{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:12px;background:#242222;color:white;padding:3px 11px;border-radius:20px}
-.walkBar{margin:16px 0}
-.walkBar button{padding:5px 14px;font-size:20px}
-.destinations button{flex:1 1 auto;padding:12px 8px;border-radius:12px;background:white;font-size:13px}
+#walker b{position:absolute;top:-1.42em;left:50%;transform:translateX(-50%);font-size:clamp(10px,1.2cqw,13px);background:#ffdb86;color:#342619;padding:1px 9px;border:1px solid #fff5cf;border-radius:20px}
+.walkBar{width:min(100%,120vh);margin:15px auto;gap:12px}
+#walkStatus{color:#605032;font-weight:600;font-size:14px}
+.walkBar button{width:44px;height:42px;font-size:20px;border:1px solid #e7dfcf;background:white}
+.destinations{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,120vh);margin:auto}
+.destinations button{min-height:54px;line-height:1.24;padding:9px 6px;gap:7px;border-radius:12px;background:white;border:1px solid var(--line);font-size:13px}
+#walker.walking b{display:none}
+@container (max-width:960px){#walker b{display:none}}
+@container (max-width:690px){
+ .door>span{padding:.32em .61em}
+ .door>span>svg,.longHall{display:none}
+ .shortHall{display:inline}
+}
+@container (max-width:390px){
+ .door>span{font-size:clamp(9px,2.9cqw,11px);letter-spacing:-.15px;padding:.32em .45em}
+}
+@media(max-width:1060px){
+ #campusView .destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .campusHeader{gap:10px}
+ .campusHeader .row{gap:6px}
+ .campusHeader :is(.soft,.primary){padding:8px 12px;font-size:13px;min-height:40px;gap:6px}
+ .campusHeader+.sub{font-size:14px;margin:11px 0}
+ #quad{aspect-ratio:1.35;border-radius:15px}
+ #campusView .walkBar{justify-content:center}
+ #campusView .destinations{gap:8px}
+ #campusView .destinations button{flex-direction:column;font-size:12px;min-height:74px}
+}
+@media(max-width:480px){
+ #quad{aspect-ratio:1.18}
+ .campusHeader .row{width:100%}
+ .campusHeader .primary{margin-left:auto}
+ #campusView .walkBar{flex-direction:column;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){#campusMotion{display:none}}
+.still #campusMotion{display:none}
 @keyframes swing{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(25deg)}}
 @keyframes bounce{50%{translate:0 -4%}}
 .playScene{min-height:100dvh;background:#161819;color:white;--line:#474440;--muted:#dedbd2}
@@ -278,14 +376,8 @@
  .chips{gap:6px}
  .chip{font-size:12px;padding:8px 11px}
  .preview span{font-size:12px;padding:9px}
- .preview span svg:last-child,.door svg{display:none}
- .door{font-size:10px;padding:4px 7px;translate:-50% -123%;border-width:1px}
- .door:hover{translate:-50% -130%}
- .directions{gap:4px}
+ .preview span svg:last-child{display:none}
  .walkBar{flex-wrap:wrap}
- .walkBar button{padding:6px 12px}
- #walker b{display:none}
- .destinations button{font-size:12px}
  .halls,.subjects,.bookGrid{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .hall,.bookCard{padding:14px}
  .hall span{font-size:15px}
