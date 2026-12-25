@@ -32,6 +32,14 @@
 .bigPrice{font-size:clamp(34px,3vw,48px);font-weight:760;letter-spacing:-1.6px;line-height:1.22;margin:19px 0 0}
 .priceCard p{flex:1;margin:2px 0 20px}
 .priceCard button{padding:10px}
+.passBonus{display:grid;gap:4px;padding:11px 0;border-top:1px solid var(--line);margin:0 0 10px;font-size:14px}
+.passBonus strong,.bookWallet h2{color:#09624d}
+.passBonus span{color:var(--muted);font-size:13px}
+.bookWallet{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;background:linear-gradient(115deg,#e4f7ef,#fffcf1);border-color:#b7dfcc;margin-bottom:20px}
+.bookWallet h2{display:flex;align-items:center;gap:8px;font-size:20px;margin:0}
+.bookWallet p{margin:5px 0 0;font-size:14px}
+.bookCard .keepGuide{grid-column:1/-1;color:#085945;background:#e5f6ee;padding:9px 4px;min-height:40px}
+#keepError,#utrHint{color:#a61d31}
 .plusPerks{gap:8px 23px;color:#524e46}
 .termCard{border:2px solid #b28036;background:linear-gradient(160deg,#ffefcd,white 58%)}
 .passTag{border-radius:20px;background:#dbf7ef;color:#006757;font-size:13px;padding:4px 10px;font-weight:700}

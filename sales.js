@@ -3,11 +3,14 @@ const crypto=require('node:crypto')
 const {check}=require('./game')
 const day=86400000
 const plans=[
-  {id:'plus3m',months:3,amount:1100},
-  {id:'plus6m',months:6,amount:4900},
-  {id:'plus12m',months:12,amount:9900},
-  {id:'plus24m',months:24,amount:14900}
+  {id:'plus3m',months:3,amount:1100,reward:750},
+  {id:'plus6m',months:6,amount:4900,reward:1500},
+  {id:'plus12m',months:12,amount:9900,reward:2500},
+  {id:'plus24m',months:24,amount:14900,reward:4000,allBooks:true}
 ]
+// The IDs match the built-in catalogue in campus/data.js. The server prices
+// each redemption and never trusts a balance or price from the browser.
+const guideCosts=[500,500,600,700,250,300,400,350,0,0]
 // Preserve the local time in India and clamp dates such as 31 August to
 // February's last day. The existing days column stores the actual interval.
 function calendarEnd(start,months){
@@ -26,11 +29,45 @@ function paymentLink(order){
   const params={pa:payee.address,pn:payee.name,am:(order.amount/100).toFixed(2),cu:'INR',tn:'StepByStepStudy '+order.id}
   return 'upi://pay?'+Object.entries(params).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&')
 }
-function createSales({db,one,audit,limit}){
+function createSales({db,one,audit,limit,settings}){
   async function access(actor){
     return Number((await one('SELECT access_end FROM sv_access WHERE actor=?',[actor]))?.access_end||0)
   }
   const open=actor=>one(`SELECT ${fields},submitted FROM sv_orders WHERE actor=? AND state IN ('pending','review','correct')`,[actor])
+  // Each paid receipt supplies exactly one allowance. Looking it up instead
+  // of crediting on sign-in also covers earlier purchases and reverses refunds.
+  async function bookAccess(p){
+    const [rules,paid]=await Promise.all([settings(),db(`SELECT o.id,o.plan,o.expires,
+        COALESCE(r.spent,0) AS spent,COALESCE(r.redeemed,0) AS redeemed
+      FROM sv_orders o LEFT JOIN sv_book_rewards r ON r.order_id=o.id
+      WHERE o.actor=? AND o.state='paid' AND o.days>0 ORDER BY o.expires DESC`,[p.actor])])
+    const now=Date.now(),active=paid.find(o=>o.expires>now)
+    const plan=plans.find(item=>item.id===active?.plan)
+    const premium=Math.max(+p.premium,+(paid[0]?.expires||0))
+    const mask=paid.reduce((kept,row)=>kept|row.redeemed,0)
+    const ids=guideCosts.map((_,i)=>i)
+    const benefits=plan?.allBooks?ids:premium>now?rules.books:[]
+    const wallet={
+      kept:ids.filter(i=>mask&(1<<i)),points:plan?Math.max(0,plan.reward-active.spent):0,
+      until:plan?+active.expires:0,allBooks:!!plan?.allBooks
+    }
+    return {active,notice:rules.notice,account:{premium,benefits,guides:rules.books,wallet}}
+  }
+  async function keepGuide(p,book){
+    check(Number.isInteger(book)&&guideCosts[book]>0,'Choose a valid reward book.')
+    const {active,account:{wallet}}=await bookAccess(p)
+    if(wallet.kept.includes(book))return
+    const price=guideCosts[book]
+    check(active&&wallet.points>=price,'Not enough active book points. Refresh Rewards to check your balance.')
+    // A compare-and-swap on the previous mask serializes competing clicks.
+    const saved=await one(`INSERT INTO sv_book_rewards(order_id,redeemed,spent)
+      SELECT id,?,? FROM sv_orders WHERE id=? AND actor=? AND state='paid' AND expires>?
+      ON CONFLICT(order_id) DO UPDATE SET redeemed=excluded.redeemed,spent=excluded.spent
+        WHERE sv_book_rewards.redeemed=? RETURNING order_id`,
+      [active.redeemed|(1<<book),+active.spent+price,active.id,p.actor,Date.now(),active.redeemed])
+    check(saved,'Your rewards changed. Refresh Rewards and try again.')
+    await audit(p.actor,'guide_kept',String(book))
+  }
   async function shop(p,b){
     const actor=p.actor,now=Date.now()
     if(b.op==='order'){
@@ -57,11 +94,11 @@ function createSales({db,one,audit,limit}){
         [ref,b.id,actor]),'Refresh your order status before trying again.')
       await audit(actor,'payment_reported',b.id)
     }
-    const [order,history,until]=await Promise.all([
-      open(actor),db(`SELECT ${fields} FROM sv_orders WHERE actor=? AND days>0 AND state IN ('paid','refunded','declined') ORDER BY created DESC LIMIT 8`,[actor]),access(actor)
+    const [order,history,{account}]=await Promise.all([
+      open(actor),db(`SELECT ${fields} FROM sv_orders WHERE actor=? AND days>0 AND state IN ('paid','refunded','declined') ORDER BY created DESC LIMIT 8`,[actor]),bookAccess(p)
     ])
     if(order?.state==='pending')order.upi=paymentLink(order)
-    return {plans,order,history,until,payee:order?payee:null}
+    return {plans,order,history,until:account.premium,...account,payee:order?payee:null}
   }
   async function manage(actor,b){
     const now=Date.now()
@@ -112,10 +149,8 @@ function createSales({db,one,audit,limit}){
         COUNT(CASE WHEN paid IS NOT NULL THEN 1 END) AS verified,
         COUNT(CASE WHEN state='paid' AND expires>? THEN 1 END) AS active_paid,
         COALESCE(SUM(CASE WHEN state='paid' THEN amount ELSE 0 END),0) AS pass_net,
-        COUNT(CASE WHEN state='paid' AND plan='plus3m' THEN 1 END) AS plus3m,
-        COUNT(CASE WHEN state='paid' AND plan='plus6m' THEN 1 END) AS plus6m,
-        COUNT(CASE WHEN state='paid' AND plan='plus12m' THEN 1 END) AS plus12m,
-        COUNT(CASE WHEN state='paid' AND plan='plus24m' THEN 1 END) AS plus24m,
+        ${plans.map(({id})=>`COUNT(CASE WHEN state='paid' AND plan='${id}' THEN 1 END) AS ${id},
+          COALESCE(SUM(CASE WHEN state='paid' AND plan='${id}' THEN amount ELSE 0 END),0) AS ${id}_net`).join(',')},
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus30' THEN 1 ELSE 0 END),0) AS monthly,
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus90' THEN 1 ELSE 0 END),0) AS quarterly
         FROM sv_orders WHERE days>0`,[Date.now()]),
@@ -126,6 +161,6 @@ function createSales({db,one,audit,limit}){
     ])
     return {totals,queue,receipts,plans}
   }
-  return {access,shop,manage,report}
+  return {access,shop,manage,report,bookAccess,keepGuide}
 }
-module.exports={createSales,newID,paymentLink,plans,calendarEnd}
+module.exports={createSales,newID,paymentLink,plans,calendarEnd,guideCosts}

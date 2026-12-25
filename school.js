@@ -28,7 +28,8 @@ function enrollment(b){
   check(b.consent===true,'Confirm the privacy notice and permission to sign up.')
   const details={nickname:b.name,full:text(b.full,2,70,'your name'),phone,age,
     grade:text(b.grade,1,45,'your class'),goal:text(b.goal,2,120,'your study goal'),consentAt:Date.now()}
-  return {email,details,joined:Date.now()}
+  const mobileKey=phone.replace(/^(?:\+|00)/,'').replace(/^(?:91|0)(?=\d{10}$)/,'')||null
+  return {email,details,joined:Date.now(),mobileKey}
 }
 function masked(p){
   const details=JSON.parse(p.details)
@@ -60,12 +61,36 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       [bucket,now+period,now,now])
     check(row.hits<=max,'Too many attempts. Please wait and try again.')
   }
-  const sales=createSales({db,one,audit,limit})
+  const sales=createSales({db,one,audit,limit,settings})
   const maths=practice({db,one,access:sales.access,limit})
   async function profile(p){
-    const [rules,premium]=await Promise.all([settings(),sales.access(p.actor)])
+    const [{account,notice},trial]=await Promise.all([
+      sales.bookAccess(p),one('SELECT used,live,classic FROM sv_trials WHERE actor=?',[p.actor])
+    ])
+    if(trial&&trial.live!==p.room)trial.live=null
     return {actor:p.actor,email:p.email,...JSON.parse(p.details),verified:!!+p.verified,
-      premium,benefits:premium>Date.now()?rules.books:[],guides:rules.books,notice:rules.notice,hosted}
+      ...account,notice,hosted,trial:trial||null}
+  }
+  async function enter(p,b){
+    const {kind,id}=b
+    check(['live','classic','visit'].includes(kind)&&typeof id==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(id),'Invalid game entry.')
+    if(kind==='live'){
+      check(p.room===id&&p.snapshot&&JSON.parse(p.snapshot).members.some(m=>m.id===p.actor),'Join this room first.')
+    }
+    const premium=await sales.access(p.actor)
+    if(premium>Date.now())return {allowed:true,premium}
+    // Import at most the three entries allowed by the old browser trial once.
+    // The upsert serializes simultaneous admissions. Retrying a visit, game
+    // or confirmed live seat does not charge a second entry.
+    const prior=integer(b.prior||0,0,3)
+    const trial=await one(`INSERT INTO sv_trials(actor,used,${kind}) VALUES(?,?,?)
+      ON CONFLICT(actor) DO UPDATE SET
+        used=CASE WHEN sv_trials.${kind}=excluded.${kind} THEN sv_trials.used ELSE sv_trials.used+1 END,
+        ${kind}=excluded.${kind}
+      WHERE sv_trials.used<10 OR sv_trials.${kind}=excluded.${kind}
+      RETURNING used,live,classic`,[p.actor,prior+1,id])
+    if(trial&&trial.live!==p.room)trial.live=null
+    return {allowed:!!trial,trial:trial||{used:10},premium}
   }
   async function recovery(b,ip){
     check(enabled(),'Email delivery is not connected yet. Password recovery is unavailable.')
@@ -104,6 +129,21 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
     if(p&&+p.expires-now<900000)await db('UPDATE sv_profiles SET expires=? WHERE sid=?',[now+1800000,p.sid])
     return p
   }
+  async function saveEnrollment(data,write){
+    async function checkContacts(){
+      const matches=await db('SELECT email,mobile_key FROM sv_profiles WHERE email=? OR mobile_key=?',[data.email,data.mobileKey])
+      check(!matches.some(row=>row.email===data.email),'This email is already in use. Sign in with your existing account.')
+      check(!matches.length,'This mobile number is already in use. Sign in or enter another number.')
+    }
+    await checkContacts()
+    try{return await write()}
+    catch(err){
+      // Two simultaneous signups can pass the first check. The unique indexes
+      // decide the winner in the same transaction as the account write.
+      if(err.code==='23505'||err.errcode===2067)await checkContacts()
+      throw err
+    }
+  }
   async function authenticate(b,ip,run,token){
     await limit('signin/'+ip,30,60000)
     const registering=b.action==='register'
@@ -115,11 +155,14 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
     if(registering){
       check(/^[a-zA-Z0-9_]{3,18}$/.test(name),'Use 3–18 letters, digits or underscores for your username.')
       input.enrollment=enrollment(b)
-      check(!record&&!await one('SELECT actor FROM sv_profiles WHERE email=?',[input.enrollment.email]),'Username or email unavailable.')
+      check(!record,'This game name is already in use. Choose another name or sign in.')
     }
     // A new guest token preserves Classic login semantics and rotates at sign-in.
-    const fresh=await run({action:'hello'},undefined)
-    const signed=await run(input,fresh.cookie)
+    const sign=async()=>{
+      const fresh=await run({action:'hello'},undefined)
+      return run(input,fresh.cookie)
+    }
+    const signed=registering?await saveEnrollment(input.enrollment,sign):await sign()
     const actor=signed.result.me.name.toLowerCase(),now=Date.now()
     const saved=await one(`INSERT INTO sv_profiles(actor,sid,expires,last_login) VALUES(?,?,?,?)
       ON CONFLICT(actor) DO UPDATE SET sid=excluded.sid,expires=excluded.expires,last_login=excluded.last_login
@@ -136,7 +179,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
     }
     if(b.action==='portal'&&['forgot','reset'].includes(b.op))return {result:await recovery(b,ip)}
     if(b.action==='portal'&&b.op==='catalog')return {result:{plans,guides:(await settings()).books}}
-    const p=await identity(token,b.action==='portal'&&b.op==='room')
+    const p=await identity(token,b.action==='portal'&&(b.op==='room'||(b.op==='enter'&&b.kind==='live')))
     if(b.action==='portal'&&b.op==='me')return {result:{profile:p?await profile(p):null,mail:enabled()}}
     check(p,'Sign in to continue.')
     if(b.action==='logout'){
@@ -150,18 +193,29 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       if(b.action==='hello')check(classic.result.me?.registered,'Sign in to continue.')
       return classic
     }
+    if(b.op==='enter')return {result:await enter(p,b)}
     if(b.op==='room'){
       const rules={...defaults,...JSON.parse(p.rules||'{}')}
       if(b.command==='request')await limit(p.actor+'/join',10,60000)
+      if(b.command==='request'||b.command==='deskOpen'){
+        const trial=await one('SELECT used FROM sv_trials WHERE actor=?',[p.actor])
+        check(!trial||trial.used<10||await sales.access(p.actor)>Date.now(),'Free entries used. Choose Plus to play again.')
+        if(trial&&!p.room)await db('UPDATE sv_trials SET live=NULL WHERE actor=? AND live IS NOT NULL',[p.actor])
+      }
       return {result:await roomAction(db,p,b,hosted,audit,rules)}
     }
     if(['shop','order','cancelOrder','reportPayment'].includes(b.op))return {result:await sales.shop(p,b)}
+    if(b.op==='keepGuide'){
+      await sales.keepGuide(p,b.book)
+      return {result:{profile:await profile(p)}}
+    }
     if(['startPractice','finishPractice','report'].includes(b.op))return {result:await maths(p,b)}
     if(b.op==='preferences'){
       const details=JSON.parse(p.details)
+      let data
       if(!p.email){
         b.name=p.actor
-        const data=enrollment(b)
+        data=enrollment(b)
         Object.assign(details,data.details)
         p.email=data.email
       }
@@ -170,7 +224,11 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       details.grade=text(b.grade,1,45,'class')
       details.goal=text(b.goal,2,120,'goal')
       p.details=JSON.stringify(details)
-      await db('UPDATE sv_profiles SET email=?,details=? WHERE actor=? AND sid=?',[p.email,p.details,p.actor,p.sid])
+      if(data){
+        const saved=await saveEnrollment(data,()=>one(`UPDATE sv_profiles SET email=?,mobile_key=?,details=?
+          WHERE actor=? AND sid=? AND email IS NULL RETURNING actor`,[data.email,data.mobileKey,p.details,p.actor,p.sid]))
+        check(saved,'Profile changed. Reload and try again.')
+      }else await db('UPDATE sv_profiles SET details=? WHERE actor=? AND sid=?',[p.details,p.actor,p.sid])
       return {result:{profile:await profile(p)}}
     }
     throw new GameError('Use the separate admin sign-in.')

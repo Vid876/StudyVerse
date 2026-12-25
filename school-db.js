@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS sv_admin (
   actor text PRIMARY KEY, salt text NOT NULL, verifier text NOT NULL, sid text UNIQUE, expires bigint NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sv_control (setting text PRIMARY KEY, value text NOT NULL);
+CREATE TABLE IF NOT EXISTS sv_trials (
+  actor text PRIMARY KEY REFERENCES sv_profiles(actor), used integer NOT NULL CHECK(used BETWEEN 0 AND 10),
+  visit text, live text, classic text
+);
 CREATE TABLE IF NOT EXISTS sv_activity (event_id text PRIMARY KEY, actor text, kind text NOT NULL, info text, created bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS sv_activity_recent ON sv_activity(created DESC);
 CREATE INDEX IF NOT EXISTS sv_activity_person ON sv_activity(actor,created DESC);
@@ -28,6 +32,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS sv_open_order ON sv_orders(actor) WHERE state 
 CREATE INDEX IF NOT EXISTS sv_order_actor ON sv_orders(actor,created DESC);
 CREATE INDEX IF NOT EXISTS sv_order_status ON sv_orders(state,created);
 CREATE INDEX IF NOT EXISTS sv_order_paid ON sv_orders(paid DESC);
+CREATE TABLE IF NOT EXISTS sv_book_rewards (
+  order_id text PRIMARY KEY REFERENCES sv_orders(id),
+  redeemed integer NOT NULL CHECK(redeemed>=0), spent integer NOT NULL CHECK(spent>=0)
+);
 CREATE TABLE IF NOT EXISTS sv_maths (
   id text PRIMARY KEY,actor text NOT NULL,level integer NOT NULL,started bigint NOT NULL,finished bigint,
   size integer NOT NULL,score integer,paper text NOT NULL,answers text
@@ -54,8 +62,30 @@ const migrate=`INSERT INTO sv_orders(id,actor,plan,amount,days,created,state,rec
   SELECT 'legacy-'||l.reference,l.actor,'manual',l.amount,0,l.created,
     CASE WHEN r.created IS NULL THEN 'paid' ELSE 'refunded' END,l.reference,l.created,r.created
   FROM sv_ledger l LEFT JOIN sv_ledger r ON r.refund_of=l.reference WHERE l.amount>0 ON CONFLICT DO NOTHING`
+// Previously phone numbers lived only in details. Reserve each existing
+// number once without deleting, merging or preventing login to older accounts.
+// Old enrollment already removed spaces, parentheses and hyphens.
+function addMobileIndex(phone){
+  return `ALTER TABLE sv_profiles ADD COLUMN mobile_key text;
+    WITH phones AS (SELECT actor, ${phone} AS phone FROM sv_profiles),
+    numbers AS (SELECT actor, CASE WHEN substr(phone,1,1)='+' THEN substr(phone,2)
+      WHEN substr(phone,1,2)='00' THEN substr(phone,3) ELSE phone END AS num FROM phones),
+    phone_keys AS (SELECT actor, CASE WHEN length(num)=12 AND substr(num,1,2)='91' THEN substr(num,3)
+      WHEN length(num)=11 AND substr(num,1,1)='0' THEN substr(num,2) ELSE num END AS mobile FROM numbers),
+    owners AS (SELECT min(actor) AS actor,mobile FROM phone_keys WHERE mobile<>'' GROUP BY mobile)
+    UPDATE sv_profiles SET mobile_key=owners.mobile FROM owners WHERE sv_profiles.actor=owners.actor;
+    CREATE UNIQUE INDEX sv_profile_mobile ON sv_profiles(mobile_key);
+    INSERT INTO sv_control(setting,value) VALUES('mobile_index_v1','1');`
+}
 function sqliteAdapter(db){
   db.exec(schema)
+  db.exec('BEGIN IMMEDIATE')
+  try{
+    if(!db.prepare("SELECT 1 FROM sv_control WHERE setting='mobile_index_v1'").get()){
+      db.exec(addMobileIndex("json_extract(details,'$.phone')"))
+    }
+    db.exec('COMMIT')
+  }catch(err){db.exec('ROLLBACK');throw err}
   db.exec(views)
   db.exec(migrate)
   db.exec('INSERT OR IGNORE INTO sv_profiles(actor) SELECT lower(name) FROM users')
@@ -67,6 +97,9 @@ function postgresAdapter(query){
     ready??=query(`DO $setup$ BEGIN
       PERFORM pg_advisory_xact_lock(728531);
       ${schema}
+      IF NOT EXISTS (SELECT 1 FROM sv_control WHERE setting='mobile_index_v1') THEN
+        ${addMobileIndex("details::jsonb->>'phone'")}
+      END IF;
       IF to_regclass('sv_income') IS NULL OR to_regclass('sv_access') IS NULL THEN
         ${views.replaceAll('CREATE VIEW IF NOT EXISTS','CREATE OR REPLACE VIEW')}
       END IF;

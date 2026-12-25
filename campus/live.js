@@ -202,9 +202,6 @@ function onlineDesk(h,t){
   function update(next){
     const changed=state?.code!==next.code||state?.me.id!==next.me.id
     const waiting=state?.waiting.length
-    // Only count a confirmed seat. Polling, reconnects and waiting for the host
-    // must never charge the learner for another visit.
-    if(next.desk&&changed&&!enterTrial(account,'live',next.code))return showEntryLimit()
     if(!next.desk){
       forgetLiveSeat(account)
       if(!state&&!hasPlus()&&!entriesLeft(account))return showEntryLimit()
@@ -248,10 +245,17 @@ function onlineDesk(h,t){
       if(closed||seq!==epoch)return
       if(!response.ok){
         if(next.error==='Sign in to continue.'){clearStudent();render();return}
+        if(next.error?.startsWith('Free entries used'))return showEntryLimit()
         if(poll||response.status>=500)throw Error('Unavailable')
         message(next.error||'Try again.')
         retry=true
         return
+      }
+      // Only reserve an entry once a seat has actually been confirmed.
+      if(next.desk&&next.code!==state?.code){
+        const allowed=await enterTrial(account,'live',next.code)
+        if(closed||seq!==epoch)return
+        if(!allowed)return showEntryLimit()
       }
       offline=false
       busy=false

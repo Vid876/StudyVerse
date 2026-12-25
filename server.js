@@ -35,7 +35,7 @@ const {sessions,action,throttle,createSession,emit,expire,changeToken}=createGam
     db.exec('BEGIN IMMEDIATE')
     try{
       const uid=sql('INSERT INTO users(name,salt,hash,look) VALUES (?,?,?,?)').run(name,salt,hash,'[0,0,0]').lastInsertRowid
-      if(enrollment)sql('INSERT INTO sv_profiles(actor,email,details,joined) VALUES(?,?,?,?)').run(name.toLowerCase(),enrollment.email,JSON.stringify(enrollment.details),enrollment.joined)
+      if(enrollment)sql('INSERT INTO sv_profiles(actor,email,details,joined,mobile_key) VALUES(?,?,?,?,?)').run(name.toLowerCase(),enrollment.email,JSON.stringify(enrollment.details),enrollment.joined,enrollment.mobileKey)
       db.exec('COMMIT')
       return uid
     }catch(e){db.exec('ROLLBACK');throw e}

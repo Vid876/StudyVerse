@@ -94,18 +94,28 @@ function initTutor(){
   show()
 }
 const historyRows=()=>profile.events.map(item=>`<div class="row event"><span>${esc(item.label)}</span><b>${item.value>0?'+':''}${item.value} pts</b></div>`).join('')||'<p>Complete a quiz or unlock a book to see activity here.</p>'
+function guideAccess(i){
+  if(books[i][3]===0)return 'Free'
+  if(!account)return ''
+  if(account.wallet?.kept.includes(i))return 'Saved to account'
+  if(profile.books.includes(i))return 'On this device'
+  if(hasPlus()&&account.benefits?.includes(i)&&(!account.wallet?.allBooks||account.wallet.until>Date.now()||account.guides?.includes(i)))return 'Included with Plus'
+  return ''
+}
 function booksPage(){
   const reward=route==='rewards'
   const cats=['All','School','Competitive Exams','Programming','Study Material','Unlocked']
   const header=account?`<div class="row wrap"><h1>${reward?'Rewards Store':'E-Books'}</h1><div class="row"><b class="balance">${money(profile.points)}</b>${btn('history','History','soft')}</div></div>
-    <p class="sub">Earn points and unlock short study guides. Redeemed books stay in this browser.</p>`:
+    <p class="sub">Practice points unlock guides on this device. Plus book points save them to your account.</p>`:
     '<h1>E-Books</h1><p class="sub">Browse study guides. Read free titles here or sign in to unlock more with points.</p>'
-  return `${header}${passBanner()}${filters(account?cats:cats.slice(0,-1),'filter',category)}
+  return `${header}${walletPanel()}${passBanner()}${filters(account?cats:cats.slice(0,-1),'filter',category)}
     <div class="bookGrid">${books.map(([title,cat,desc,cost,color],i)=>{
-      const owned=cost===0||account&&(profile.books.includes(i)||account.benefits.includes(i)&&account.premium>Date.now())
+      const owned=guideAccess(i)
       if(category&&!(category===5?owned:cats[category]===cat))return ''
       const action=owned?btn('read:'+i,'Read','primary'):account?btn('redeem:'+i,'Get Now','primary'):btn('access:books','Sign in','primary')
-      return `<section class="panel bookCard"><div class="cover" style="--cover:${color}">${icon(i===4||i===5?'rover':'book',30)}</div><div><h3>${title}</h3><small>${desc}</small></div><b>${owned?account?'Unlocked':'Free':money(cost)}</b>${action}</section>`
+      const keep=cost>0&&bookPoints()>=cost&&!account.wallet.kept.includes(i)
+      return `<section class="panel bookCard"><div class="cover" style="--cover:${color}">${icon(i===4||i===5?'rover':'book',30)}</div><div><h3>${title}</h3><small>${desc}</small></div><b>${owned||money(cost)}</b>${action}
+        ${keep?btn('keep:'+i,'Keep · '+cost+' book points','soft keepGuide'):''}</section>`
     }).join('')||'<p>No books here yet.</p>'}</div>
     ${reward?`<h2 class="sectionTitle">Your Badges</h2>${badges()}`:'<div id="libraryFiles"></div>'}`
 }
@@ -157,6 +167,26 @@ function leaderPage(){
 function friendsPage(){
   return `<h1>Friends</h1><div class="sub">Invite friends with a room code. ${btn('go:live-0-0','Play online','primary')}<h2 class="sectionTitle">Practice classmates</h2></div><div class="panel">${learners.slice(0,3).map((n,i)=>`<div class="rankRow">${avatar(i)}<b>${n}</b>${btn('go:room-0-0','Study together','soft')}</div>`).join('')}</div>`
 }
+async function keepBook(i){
+  const button=$('confirmKeep'),actor=account.actor
+  if(!button||button.disabled)return
+  button.disabled=true
+  try{
+    const {profile:p}=await portal('keepGuide',{book:i})
+    if(account?.actor!==actor||p.actor!==actor)return
+    account=p
+    if(button.isConnected&&modal.open){
+      render()
+      pageAction('read',i)
+    }
+    toast('Book saved to your account.')
+  }catch(e){
+    if(button.isConnected){
+      button.disabled=false
+      $('keepError').textContent=e.message
+    }
+  }
+}
 function pageAction(action,key){
   const i=+key,book=books[i]
   switch(action){
@@ -164,11 +194,19 @@ function pageAction(action,key){
     case 'period':dailyTab=i;render();break
     case 'progress':progressTab=i;render();break
     case 'history':popup('Point history',historyRows());break
+    case 'keep':
+      if(!account||!book||bookPoints()<book[3])return
+      popup(book[0],`<p>Spend ${book[3]} of your ${bookPoints()} book points? You can read this guide on any device after your pass expires. A refund removes this reward.</p>
+        <p id="keepError" role="alert"></p>${btn('confirmKeep:'+i,'Save to my account','primary','','id="confirmKeep"')} ${btn('close','Cancel','soft')}`)
+      break
+    case 'confirmKeep':return keepBook(i)
     case 'redeem':popup(book[0],profile.points<book[3]?'<p>Earn more points to unlock this guide.</p>':`<p>Spend ${book[3]} demo points on this study guide?</p>${btn('unlock:'+i,'Unlock book','primary')}`);break
     case 'unlock':
       if(profile.books.includes(i)||profile.points<book[3])return
       profile.books.push(i);award('Unlocked '+book[0],-book[3]);render()
       pageAction('read',key);break
-    case 'read':popup(book[0],book[5].map(n=>`<h3>${topics[n][1]}</h3>${topics[n][2].map(([q,a,,, ,why,code])=>`<details open><summary>${esc(q)}</summary>${code?`<pre>${esc(code)}</pre>`:''}<p><b>${esc(a)}</b> · ${esc(why)}</p></details>`).join('')}`).join('')+btn('go:solo-5-'+book[5][0],'Practise this topic','primary'));break
+    case 'read':
+      if(!book||!guideAccess(i))return render()
+      popup(book[0],book[5].map(n=>`<h3>${topics[n][1]}</h3>${topics[n][2].map(([q,a,,, ,why,code])=>`<details open><summary>${esc(q)}</summary>${code?`<pre>${esc(code)}</pre>`:''}<p><b>${esc(a)}</b> · ${esc(why)}</p></details>`).join('')}`).join('')+btn('go:solo-5-'+book[5][0],'Practise this topic','primary'));break
   }
 }

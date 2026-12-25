@@ -61,8 +61,8 @@ const commitSQL=`WITH tick AS (
     SELECT id,name,salt,verifier,avatar,coins,earned,owned,resume FROM changes
     WHERE verifier IS NOT NULL RETURNING id
   ), enrolled AS (
-    INSERT INTO sv_profiles(actor,email,details,joined)
-    SELECT id,enrollment->>'email',(enrollment->'details')::text,(enrollment->>'joined')::bigint
+    INSERT INTO sv_profiles(actor,email,details,joined,mobile_key)
+    SELECT id,enrollment->>'email',(enrollment->'details')::text,(enrollment->>'joined')::bigint,enrollment->>'mobileKey'
     FROM changes WHERE verifier IS NOT NULL AND enrollment IS NOT NULL
   ), saved AS (
     UPDATE sv_accounts a SET avatar=c.avatar,coins=c.coins,earned=c.earned,owned=c.owned,resume=c.resume,listed=c.listed

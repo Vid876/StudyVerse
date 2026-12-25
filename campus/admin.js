@@ -26,7 +26,9 @@ function adminConsole(){
       action('inspect',plans?'Manage plan':'View profile',s.actor)
     ]),'No matching students.')
     const search=`<form id="findStudent" class="row finder"><input name="query" aria-label="Search students" placeholder="Search by name, email, phone or class" value="${esc(query)}"><button class="primary">Search</button></form>`
-    return `${plans?orderQueue()+card('Included study guides',`<p>${data.rules.books.map(i=>esc(books[i][0])).join(' · ')||'No benefits selected.'}</p>${action('tab','Edit book benefits','2')}`):''}
+    return `${plans?orderQueue()+card('Included study guides',`<p>${data.rules.books.map(i=>esc(books[i][0])).join(' · ')||'No benefits selected.'}</p>
+      ${table(['Pass','Price','Book points','Reading access'],data.plans.map(p=>[passTerm(p),rupees(p.amount),p.reward,p.allBooks?'All guides':'Selected guides']))}
+      <p>Book points are granted once per verified order. Saved guides stay on the account unless the payment is refunded.</p>${action('tab','Edit book benefits','2')}`):''}
       ${card(plans?'Plan access':'Student directory',search+results+`<div class="row pager">${page?action('prev','Previous'):''}<small>Page ${page+1}</small>${data.more?action('next','Next'):''}</div>`)}`
   }
   function orderQueue(){
@@ -61,21 +63,22 @@ function adminConsole(){
       <div class="entryGrid"><label>Points per correct answer<input name="points" type="number" min="1" max="100" value="${r.points}" required></label>
       <label>Seconds to answer<input name="seconds" type="number" min="4" max="30" value="${r.seconds}" required></label></div>
       <label>Campus announcement<input maxlength="180" name="notice" value="${esc(r.notice)}" placeholder="Optional message for signed-in students"></label>
-      <fieldset><legend>Books included with a plan</legend><div class="bookChoices">${books.map((book,i)=>`<label><input type="checkbox" name="books" value="${i}" ${r.books.includes(i)?'checked':''}> ${esc(book[0])}</label>`).join('')}</div></fieldset>
+      <fieldset><legend>Books included with every pass · 2-year passes always include all guides</legend><div class="bookChoices">${books.map((book,i)=>`<label><input type="checkbox" name="books" value="${i}" ${r.books.includes(i)?'checked':''}> ${esc(book[0])}</label>`).join('')}</div></fieldset>
       <p>New timing and points apply from the next round. Changes to book benefits appear when students reopen the library.</p><button class="primary">Save settings</button></form>`)
   }
   function revenue(){
     const {gross,refunds}=data.total
     return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(Math.abs(refunds)),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
       card('Step By Step Study Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
-      <p>Paid passes excluding refunds · ${data.plans.map(p=>passTerm(p)+' × '+data.sales[p.id]).join(' · ')}</p>
+      ${table(['Term','Price','Paid orders','Net receipts'],data.plans.map(p=>[passTerm(p),rupees(p.amount),data.sales[p.id],rupees(data.sales[p.id+'_net'])]))}
+      <p>Verified orders only. Pending transfers and free access are excluded. Refunded orders are removed from these totals.</p>
       ${data.sales.monthly||data.sales.quarterly?`<p>Previous offers · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>`:''}
       ${action('tab','Review UPI orders ('+data.sales.waiting+')','3')}`)+
       card('Record other income',`<p>Record non-pass payments only. Verify Plus payments in Subscriptions. Recording a refund ends the paid pass. Transfer the money back through your payment provider first.</p>
       <form class="row wrap" id="payment"><label>Username<input required name="actor"></label><label>Receipt reference<input required name="reference" minlength="3" maxlength="80"></label>
       <label>Amount in rupees<input required type="number" min="0.01" max="1000000" step=".01" name="amount"></label><button class="primary">Record payment</button></form>`)+
       card('Latest 50 transactions',table(['Reference','Username','Type','Date','Amount','Status'],data.receipts.map(r=>[esc(r.refund_of||r.reference),esc(r.actor),esc(r.plan),date(r.created),rupees(r.amount),r.refund_of?'Refund':r.refunded?'Refunded':action('refund','Record refund',r.reference)])))+
-      card('Plan a month · Example only',`<p>Three free entries → Parent chooses Plus → UPI credit → Verify in Subscriptions → Pass starts</p>
+      card('Plan a month · Example only',`<p>Ten free entries → Parent chooses Plus → UPI credit → Verify in Subscriptions → Pass starts</p>
         <p>Try different numbers of new or renewed passes. This estimate is separate from recorded sales. Each pass counts once, when paid.</p>
         <div class="forecast" id="forecast">${data.plans.map((p,i)=>`<label>${passTerm(p)} · ${rupees(p.amount)}<input type="number" step="1" min="0" max="1000000" value="${i?20:50}" required></label>`).join('')}
           <label>Refunds in ₹<input type="number" min="0" step="0.01" value="0" required></label>

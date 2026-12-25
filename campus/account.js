@@ -231,8 +231,11 @@ function gate(){
         await bootCampus(false)
       }
     }catch(err){
-      if(form===$('entryForm'))$('entryAlert').textContent=err.message==='Username or email unavailable.'?
-        'This email or game name is taken. Sign in if you already have an account, or try another game name.':err.message
+      if(form===$('entryForm')){
+        $('entryAlert').textContent=err.message
+        if(signup&&err.message.startsWith('This mobile number'))form.elements.phone.focus()
+        if(signup&&err.message.startsWith('This email'))form.elements.email.focus()
+      }
     }
     finally{submit.disabled=false}
   }

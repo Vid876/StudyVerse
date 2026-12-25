@@ -110,7 +110,7 @@ function search(q){
   const items=[...navigation(),...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
   return items.filter(([,name])=>name.toLowerCase().includes(q.trim().toLowerCase())).slice(0,7)
 }
-function render(resuming=false){
+async function render(resuming=false){
   cleanup();cleanup=()=>{}
   modal.close()
   app.classList.remove('expanded')
@@ -137,8 +137,20 @@ function render(resuming=false){
     // A reload resumes the current entry. Replays and hash navigation start new visits.
     const entry=account.actor+location.hash
     if(!hasPlus()&&!(resuming===true&&history.state?.freeEntry===entry)){
-      if(!enterTrial(account))return showEntryLimit()
-      history.replaceState({freeEntry:entry},'')
+      const ticket=resuming===true&&history.state?.pending===entry?history.state.ticket:trialTicket()
+      history.replaceState({pending:entry,ticket},'')
+      let cancelled=false
+      cleanup=()=>{cancelled=true}
+      app.innerHTML='<main class="centered" role="status">Checking your entry…</main>'
+      try{
+        const allowed=await enterTrial(account,'visit',ticket)
+        if(cancelled)return
+        if(!allowed)return showEntryLimit()
+        history.replaceState({freeEntry:entry},'')
+      }catch(e){
+        if(!cancelled)app.innerHTML=`<main class="centered"><p role="alert">${esc(e.message)}</p>${btn('retryEntry','Retry','primary')} ${btn('go:home','Home','soft')}</main>`
+        return
+      }
     }
     cleanup=route==='room'?desk(+a,+b):solo(+a,Array.isArray(topics[b])?+b:null)
   }
@@ -189,6 +201,7 @@ document.addEventListener('click',e=>{
   const [action,key]=button.dataset.action.split(':')
   switch(action){
     case 'go':go(key);break
+    case 'retryEntry':render(true);break
     case 'access':sessionStorage.setItem('studyReturn',key);go('login');break
     case 'close':modal.close();break
     case 'resetDemo':popup('Reset local demo?',`<p>This clears this browser’s demo purchases, points, preferences and progress. The original accounts and study files stay untouched.</p>${btn('resetConfirmed','Reset this demo','primary')} ${btn('close','Cancel','soft')}`);break

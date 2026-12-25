@@ -20,7 +20,7 @@ before(async()=>{
   site='http://127.0.0.1:'+server.address().port
 })
 after(()=>server.close())
-const registration=name=>({name,full:'Test Student',age:18,grade:'Class 12',goal:'Java',email:name+'@example.org',phone:'9876543210',password:'private-test-only',consent:true})
+const registration=name=>({name,full:'Test Student',age:18,grade:'Class 12',goal:'Java',email:name+'@example.org',phone:name==='Student'?'9876543210':'',password:'private-test-only',consent:true})
 function client(office=false){
   let cookie=''
   async function call(op,fields={}){
@@ -46,7 +46,7 @@ test('guests can see public prices but cannot play, order or read private data',
   const catalog=await visitor('catalog')
   assert.deepEqual(Object.keys(catalog).sort(),['guides','plans'])
   assert.deepEqual(catalog.plans.map(p=>[p.months,p.amount]),[[3,1100],[6,4900],[12,9900],[24,14900]])
-  for(const op of ['room','shop','order','reportPayment','report','startPractice','preferences','dashboard']){
+  for(const op of ['room','enter','keepGuide','shop','order','reportPayment','report','startPractice','preferences','dashboard']){
     await assert.rejects(visitor(op),/Sign in to continue/)
   }
   assert.equal((await visitor('me')).profile,null)
@@ -58,7 +58,10 @@ test('account registration, private owner controls, benefits, cash ledger and pu
   await assert.rejects(anonymous('register',{...registration('Invalid'),email:'bad'}),/email/)
   await anonymous('register',registration('Operator'))
   await student('register',registration('Student'))
-  await assert.rejects(anonymous('register',{...registration('Third'),email:'student@example.org'}),/unavailable/)
+  await assert.rejects(anonymous('register',{...registration('Third'),email:' STUDENT@Example.ORG '}),/email is already in use/)
+  for(const phone of ['+91 98765-43210','00919876543210','09876543210','9876543210']){
+    await assert.rejects(anonymous('register',{...registration('Third'),phone}),/mobile number is already in use/)
+  }
   await assert.rejects(student('dashboard'),/separate admin/)
   await assert.rejects(student('claim',{code:temporary}),/separate admin/)
   await assert.rejects(operator('dashboard'),/Admin sign-in/)
@@ -100,6 +103,34 @@ test('account registration, private owner controls, benefits, cash ledger and pu
   await assert.rejects(student('forgot',{email:'student@example.org'}),/not connected/)
   for(const file of ['owner-config.js','data/StudyVerse-admin.txt','data/StudyVerse-admin-local.txt','data/StudyVerse-owner.txt','admin-auth.js','school.js'])assert.equal((await fetch(site+'/'+file)).status,404)
 })
+test('concurrent mobile registrations create only one profile and roll back the losing username',async()=>{
+  const candidates=['AlphaTest','BetaTest']
+  const results=await Promise.allSettled(candidates.map((name,i)=>client()('register',{...registration(name),phone:i?'919876543211':'9876543211'})))
+  const failures=results.filter(r=>r.status==='rejected')
+  assert.equal(failures.length,1)
+  assert.match(failures[0].reason.message,/mobile number is already in use/)
+  const loser=candidates[results.indexOf(failures[0])]
+  await client()('register',registration(loser))
+})
+test('legacy duplicate contacts keep both profiles but reserve the number for future signups',async t=>{
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  db.exec("CREATE TABLE users(name text); CREATE TABLE sv_profiles(actor text PRIMARY KEY,email text UNIQUE,details text,joined bigint,last_login bigint,blocked integer DEFAULT 0,sid text,expires bigint,room text,premium bigint DEFAULT 0,verified integer DEFAULT 0)")
+  const add=db.prepare("INSERT INTO sv_profiles(actor,details) VALUES(?,?)")
+  add.run('a',JSON.stringify({phone:'+919876543210'}))
+  add.run('b',JSON.stringify({phone:'9876543210'}))
+  add.run('c','{}')
+  sqliteAdapter(db)
+  const query=sqliteAdapter(db)
+  assert.equal((await query('SELECT actor FROM sv_profiles')).length,3)
+  assert.equal((await query("SELECT actor FROM sv_profiles WHERE mobile_key='9876543210'")).length,1)
+  const token='profile-test'
+  await query("UPDATE sv_profiles SET sid=?,expires=? WHERE actor='c'",[crypto.createHash('sha256').update(token).digest('hex'),Date.now()+60000])
+  const update=phone=>school(query).dispatch({...registration('Legacy'),action:'portal',op:'preferences',phone,shirt:1},token,'local')
+  await assert.rejects(update('9876543210'),/mobile number is already in use/)
+  await update('+91 98765-43212')
+  assert.equal((await query("SELECT mobile_key FROM sv_profiles WHERE actor='c'"))[0].mobile_key,'9876543212')
+})
 test('isolated study tables preserve private accounts, turn ownership, server rules and chat',async t=>{
   const now=Date.now
   let clock=0
@@ -110,11 +141,17 @@ test('isolated study tables preserve private accounts, turn ownership, server ru
   for(const [i,p] of team.entries())await p('register',registration('Member'+i))
   const host=team[0]
   await host.room('deskOpen',{hall:0,topic:0})
+  const entry={id:host.state.code,kind:'live'}
+  assert.equal((await host('enter',entry)).trial.used,1)
+  assert.equal((await host('enter',entry)).trial.used,1)
   await team[4].room('deskOpen',{hall:1,topic:1})
   for(const p of team.slice(1,4)){
     await p.room('request',{id:host.state.code})
+    await assert.rejects(p('enter',entry),/Join this room/)
+    assert.equal((await p('me')).profile.trial,null)
     const lobby=await host.room('hello')
     await host.room('respond',{id:lobby.requests[0].id,accept:true})
+    assert.equal((await p('enter',entry)).trial.used,1)
   }
   await host.room('deskStart')
   for(const p of team.slice(0,4)){
@@ -134,6 +171,27 @@ test('isolated study tables preserve private accounts, turn ownership, server ru
   await admin('closeRoom',{id:host.state.code})
   assert.equal((await host.room('hello')).desk,null)
   assert.equal((await team[4].room('hello')).desk.phase,'lobby')
+})
+test('the ten entries follow the account across sessions and never exceed the limit',async()=>{
+  const phone=client(),desktop=client()
+  const user=registration('TrialMember')
+  await phone('register',user)
+  const visit=(c,n)=>c('enter',{kind:'visit',id:'visit-'+n})
+  for(let i=1;i<=5;i++)assert.equal((await visit(phone,i)).trial.used,i)
+  await phone('logout')
+  await desktop('login',user)
+  assert.equal((await desktop('me')).profile.trial.used,5)
+  for(let i=6;i<=9;i++)assert.equal((await visit(desktop,i)).trial.used,i)
+  const race=await Promise.all([visit(desktop,10),visit(desktop,11)])
+  assert.equal(race.filter(r=>r.allowed).length,1)
+  assert.equal((await visit(desktop,10+race.findIndex(r=>r.allowed))).allowed,true)
+  assert.equal((await visit(desktop,12)).allowed,false)
+  await assert.rejects(desktop.room('deskOpen',{hall:0,topic:0}),/Free entries used/)
+  const owner=client(true)
+  await owner('login',{id:adminID,password:temporary})
+  await owner('grant',{actor:'trialmember',days:1})
+  assert.equal((await visit(desktop,13)).allowed,true)
+  assert.equal((await desktop('me')).profile.trial.used,10)
 })
 test('public admin login, separate cookies, expiry, sign-out and password rotation',async t=>{
   const html=await (await fetch(site+'/admin')).text()

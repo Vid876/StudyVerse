@@ -140,7 +140,7 @@ async function campusBrowser(){
   const localStorage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}
   const history={replaceState(state,_,hash){this.state=state;if(hash)location.hash=hash}}
   const context=vm.createContext({window:{...events,scrollTo(){}},cancelAnimationFrame(){},clearTimeout(){},location,document,sessionStorage,localStorage,history,
-    AbortSignal,fetch:async()=>({ok:true,json:async()=>({profile:null,mail:false})})})
+    crypto:require('node:crypto').webcrypto,AbortSignal,fetch:async()=>({ok:true,json:async()=>({profile:null,mail:false})})})
   const scripts=[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(name=>!name.endsWith('brand.js'))
   for(const file of scripts)await vm.runInContext(read(file),context,{filename:file})
   const run=code=>vm.runInContext(code,context)
@@ -149,7 +149,21 @@ async function campusBrowser(){
     run('render('+resume+')')
     return nodes.app.innerHTML
   }
-  return {nodes,session,run,view,context}
+  const play=async(key,resume=false)=>{
+    location.hash='#'+key
+    await run('render('+resume+')')
+    return nodes.app.innerHTML
+  }
+  return {nodes,session,run,view,context,play}
+}
+function mockEntries(context){
+  let trial={used:0}
+  context.fetch=async(_,options)=>{
+    const {kind,id}=JSON.parse(options.body)
+    const allowed=trial.used<10||trial[kind]===id
+    if(allowed&&trial[kind]!==id)trial={...trial,used:trial.used+1,[kind]:id}
+    return {ok:true,json:async()=>({trial:allowed?{...trial}:{used:10},premium:0,allowed})}
+  }
 }
 test('the public campus and student sign-in screens share a readable brand and the supplied logo',async()=>{
   const {view,context}=await campusBrowser()
@@ -210,41 +224,44 @@ test('study choices prioritize word starts and email completion only suggests a 
   assert.deepEqual([...run("emailSuggestions('user@g')")],['user@gmail.com'])
   for(const v of ['user','user@example.org','user@@','@gmail'])assert.equal(run('emailSuggestions('+JSON.stringify(v)+').length'),0)
 })
-test('three free entries span activities, survive login and block every fourth entry path',async()=>{
-  const {nodes,run,view}=await campusBrowser()
+test('ten free entries span activities, survive login and block every eleventh entry path',async()=>{
+  const {nodes,run,view,play,context}=await campusBrowser()
+  mockEntries(context)
   run(`useProfile({actor:'alexa',premium:0})
     solo=desk=onlineDesk=()=>{app.innerHTML='Playing';return ()=>{}}`)
-  assert.match(view('rooms'),/3 of 3 free entries left/)
-  assert.equal(view('solo-0'),'Playing')
-  assert.equal(view('solo-0',true),'Playing')
-  assert.match(view('games'),/2 of 3 free entries left/)
-  assert.equal(view('room-1-1'),'Playing')
+  assert.match(view('rooms'),/10 of 10 free entries left/)
+  assert.equal(await play('solo-0'),'Playing')
+  assert.equal(await play('solo-0',true),'Playing')
+  assert.match(view('games'),/9 of 10 free entries left/)
+  assert.equal(await play('room-1-1'),'Playing')
   assert.equal(view('live-0-0'),'Playing')
+  for(let i=0;i<7;i++)assert.equal(await play('solo-0'),'Playing')
   assert.equal(run('entriesLeft(account)'),1)
-  assert.equal(run("enterTrial(account,'live','AB1234')"),true)
-  assert.equal(run("enterTrial(account,'live','AB1234')"),true)
-  assert.equal(run("enterTrial(account,'live','FFE123')"),false)
-  run("clearStudent();useProfile({actor:'alexa',premium:0})")
+  assert.equal(await run("enterTrial(account,'live','AB1234')"),true)
+  assert.equal(await run("enterTrial(account,'live','AB1234')"),true)
+  assert.equal(await run("enterTrial(account,'live','FFE123')"),false)
+  run("clearStudent();useProfile({actor:'alexa',premium:0,trial:{used:10}})")
   for(const dest of ['room-1-1','solo-0','solo-4','solo-5-1','live-0-0']){
-    assert.match(view(dest),/All 3 free entries used/)
+    assert.match(await play(dest),/All 10 free entries used/)
     assert.equal(nodes.modal.open,true)
     assert.match(nodes.modal.innerHTML,/View Plus plans/)
     assert.match(nodes.modal.innerHTML,/Keep browsing/)
   }
-  assert.equal(run("enterTrial(account,'classic','game')"),false)
+  assert.equal(await run("enterTrial(account,'classic','game')"),false)
   run("useProfile({actor:'another',premium:0})")
-  assert.match(view('games'),/3 of 3 free entries left/)
+  assert.match(view('games'),/10 of 10 free entries left/)
 })
 test('an active pass bypasses the trial until expiry and does not spend free entries',async()=>{
-  const {run}=await campusBrowser()
+  const {run,context}=await campusBrowser()
+  mockEntries(context)
   run("useProfile({actor:'learner',premium:Date.now()+60000})")
-  for(let i=0;i<5;i++)assert.equal(run('enterTrial(account)'),true)
-  assert.equal(run('entriesLeft(account)'),3)
+  for(let i=0;i<5;i++)assert.equal(await run('enterTrial(account)'),true)
+  assert.equal(run('entriesLeft(account)'),10)
   run('account.premium=Date.now()-1')
-  for(let i=0;i<3;i++)assert.equal(run('enterTrial(account)'),true)
-  assert.equal(run('enterTrial(account)'),false)
-  assert.equal(run('account.premium=Date.now()+60000;enterTrial(account)'),true)
-  assert.equal(run('account.premium=Date.now()-1;enterTrial(account)'),false)
+  for(let i=0;i<10;i++)assert.equal(await run('enterTrial(account)'),true)
+  assert.equal(await run('enterTrial(account)'),false)
+  assert.equal(await run('account.premium=Date.now()+60000;enterTrial(account)'),true)
+  assert.equal(await run('account.premium=Date.now()-1;enterTrial(account)'),false)
 })
 test('public pricing, the order summary and receipts agree on all periods and legacy passes',async()=>{
   const {run,context}=await campusBrowser()
@@ -261,6 +278,46 @@ test('public pricing, the order summary and receipts agree on all periods and le
   }
   assert.equal(run("passTerm({days:30,plan:'plus30'},plans)"),'30 days')
   assert.equal(run("passTerm({days:90,plan:'plus90'},plans)"),'90 days')
+})
+test('book offers match server costs and separate account rewards from local practice points',async()=>{
+  const {run,context}=await campusBrowser()
+  const {guideCosts,plans}=require('./sales')
+  assert.deepEqual([...books].map(b=>b[3]),guideCosts)
+  context.plans=plans
+  const prices=run('priceCards({plans,history:[],until:0})')
+  for(const p of plans)assert.ok(prices.includes('+'+p.reward.toLocaleString('en-IN')+' book points'))
+  assert.match(prices,/All 10 guides included/)
+  run(`useProfile({actor:'bookreader',premium:Date.now()+90000,benefits:[],wallet:{points:750,kept:[4],until:Date.now()+90000}})`)
+  const html=run("route='books';booksPage()")
+  assert.match(html,/750 book points/)
+  assert.match(html,/data-action="keep:0"/)
+  assert.doesNotMatch(html,/data-action="keep:4"/)
+  assert.match(html,/Saved to account/)
+  run('account.wallet.allBooks=true;account.benefits=books.map((_,i)=>i)')
+  assert.equal((run('booksPage()').match(/data-action="read:/g)||[]).length,10)
+  run('account.wallet.until=1;account.premium=1')
+  assert.equal((run('booksPage()').match(/data-action="read:/g)||[]).length,3)
+  assert.equal(run('profile.points'),1240)
+})
+test('bank reference paste removes spaces and tabs without dropping digits or leading zeroes',()=>{
+  let input
+  vm.runInNewContext(read('campus/ui.js'),{document:{getElementById(){},addEventListener(type,fn){if(type==='input')input=fn}}})
+  const target={matches:()=>true,nextElementSibling:{},setCustomValidity(msg){this.error=msg}}
+  target.value='\t0011 2233 4455 '
+  input({target})
+  assert.equal(target.value,'001122334455')
+  assert.equal(target.error,'')
+  for(const value of ['12345678901','1234567890123','UTR123456789012']){
+    target.value=value
+    input({target})
+    assert.ok(target.error)
+    assert.equal(target.value,value)
+  }
+  for(const file of ['membership','admin']){
+    const tag=read('campus/'+file+'.js').match(/<input[^>]*data-utr[^>]*>/)[0]
+    assert.doesNotMatch(tag,/maxlength/)
+    assert.match(tag,/pattern="\[0-9\]\{12\}"/)
+  }
 })
 test('footer opens mobile groups independently and restores all links on wide screens',()=>{
   const changes=[],panels=[]

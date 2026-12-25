@@ -11,7 +11,7 @@ const cost=[0,0,0,0,40,70,100,150]
 const dialog=$('dialog')
 let classicStudent,lockedRun=false
 function classicLimit(){
-  openDialog('plus','Continue with Step By Step Study Plus',`<p>You've used your three free entries. Choose a Plus pass to play another game.</p>
+  openDialog('plus','Continue with Step By Step Study Plus',`<p>You've used your ${freeEntries} free entries. Choose a Plus pass to play another game.</p>
     <a class="primary big" href="/#plans">View Plus plans</a>${btn('close','Keep browsing','link block')}`)
 }
 let state,space='game',team=false,muted=false,chatOpen=false,unread=0,focusMode=false,modal='',toastId,audio,look,history=[],materials=[],collection='All',query='',color=0
@@ -62,7 +62,7 @@ function api(action,fields={}){
     if(result.me&&JSON.stringify(result)!==JSON.stringify(state)){
       const expired=state?.me.registered&&!result.me.registered&&action==='hello'
       if(expired&&dialog.open)closeDialog()
-      update(result)
+      await update(result)
       if(expired)notify('Session ended or moved to another device. Log in to resume.')
     }
     return result
@@ -104,14 +104,14 @@ function watchRoom(){
   window.addEventListener('team-open',()=>schedule(0))
   schedule(activeTeam()?2000:12000)
 }
-function update(next){
+async function update(next){
   const old=state
-  state=next
   if(!next.run)lockedRun=false
   else if(next.run.id!==old?.run?.id){
-    lockedRun=next.run.step<3&&!enterTrial(classicStudent,'classic',next.run.id)
+    lockedRun=next.run.step<3&&!await enterTrial(classicStudent,'classic',next.run.id)
     if(lockedRun)classicLimit()
   }
+  state=next
   const changedRoom=old&&old.code!==next.code
   if(changedRoom){
     team=state.members.length>1
@@ -166,7 +166,7 @@ function renderChat(){
 function renderPanel(){
   const {me,game,level,run,members}=state,el=$('panel')
   if(lockedRun){
-    el.innerHTML=head('Step By Step Study Plus','game')+'<p>All three free entries used.</p><a href="/#plans">View Plus plans</a>'+btn(host()?'stop':'leave',host()?'End challenge':'Leave team')
+    el.innerHTML=head('Step By Step Study Plus','game')+'<p>All '+freeEntries+' free entries used.</p><a href="/#plans">View Plus plans</a>'+btn(host()?'stop':'leave',host()?'End challenge':'Leave team')
     return
   }
   if(run){
@@ -450,7 +450,7 @@ async function init(){
   if(state.hosted)watchRoom()
   else{
     const stream=new EventSource('/events')
-    stream.onmessage=e=>update(JSON.parse(e.data))
+    stream.onmessage=e=>{queue=queue.then(()=>update(JSON.parse(e.data))).catch(err=>notify(err.message))}
     stream.onerror=()=>notify('Reconnecting to the room…')
   }
   materials=await fetch('/materials/catalog.json').then(r=>r.json())
