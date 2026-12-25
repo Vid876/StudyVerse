@@ -1,7 +1,7 @@
 'use strict'
 
 // Online identity and seating are supplied by the authenticated session.
-function onlineDesk(h,t){
+function onlineDesk(h,t,race=false){
   let state,desk,closed=false,busy=false,epoch=0,pollTimer,bubbleTimer,offset=0,offline=false
   let boardKey='',seating='',lastMessage='',tab=0,layout=''
   const lobby=html=>`<main id="content" tabindex="-1" class="playScene online">
@@ -14,7 +14,7 @@ function onlineDesk(h,t){
   const host=()=>state.members[0].id===state.me.id
   const left=()=>desk?.due-Date.now()-offset
   const countdown=()=>Math.max(0,Math.ceil((desk.started-Date.now()-offset)/1000))
-  const available=()=>!busy&&!offline&&desk?.phase==='playing'&&!countdown()&&desk.owner===null&&left()>0&&!desk.used.includes(desk.seat)
+  const available=()=>!busy&&!offline&&desk?.phase==='playing'&&!desk.race&&!countdown()&&desk.owner===null&&left()>0&&!desk.used.includes(desk.seat)
   app.innerHTML=lobby('<h2 role="status">Connecting to StepByStepStudy…</h2>')
   function message(text){
     if($('joinError'))$('joinError').textContent=text
@@ -27,12 +27,31 @@ function onlineDesk(h,t){
     layout=key
     let form=`<div class="row"><h1>Hi, ${esc(me.name)}</h1>${control('Sign out','logout','link')}</div>`
     if(state.waiting.length)form+=state.waiting.map(code=>`<div class="stack"><h3>Request sent · ${code}</h3><p>Waiting for the host to let you in…</p>${control('Cancel request','cancel','soft',code)}</div>`).join('')
-    else form+=`<form class="stack" id="createRoom"><label>Host a buzzer room<select name="topic">
-        ${halls.flatMap((hall,j)=>hall[5].map(i=>`<option value="${j}-${i}" ${j===h&&i===t?'selected':''}>${hall[0]} · ${topics[i][0]}</option>`)).join('')}</select></label>
+    else form+=`<form class="stack" id="createRoom"><label>Activity<select name="activity"><option value="quiz">Buzzer quiz</option><option value="race" ${race?'selected':''}>Python code race</option></select></label>
+        ${levelControl(defaultLevel(h))}
+        <div id="quizFields" class="stack"><label>Room &amp; subject<select name="topic"></select></label>${lengthControl(3)}</div>
+        <p id="codeRules">Three challenges · 4 minutes each. Everyone codes at once. First correct submission wins.</p>
         <button class="primary">${icon('users',18)}Create room</button></form>
       <form id="joinRoom"><label>Have a room code?<input name="room" placeholder="6-character code" pattern="[0-9A-Fa-f]{6}" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
         <button class="soft">Request to join</button></form>`
     app.innerHTML=lobby(`${form}<div id="joinError" role="alert"></div><small>${state.hosted?'Online accounts':'Local server accounts'} · Use a separate login on each device.</small>`)
+    const create=$('createRoom')
+    if(create){
+      const {activity,topic,level}=create.elements
+      const configure=()=>{
+        const coding=activity.value==='race'
+        $('quizFields').hidden=coding
+        $('codeRules').hidden=!coding
+        for(const option of level.options)option.disabled=coding&&+option.value>=14
+        if(coding&&+level.value>=14)level.value=defaultLevel()
+        const g=+level.value
+        const prev=topic.value||h+'-'+t
+        topic.innerHTML=halls.flatMap((hall,j)=>hall[5].filter(i=>g>=14?j===g-12:![2,3,4].includes(j)).map(i=>
+          `<option value="${j}-${i}" ${j+'-'+i===prev?'selected':''}>${hall[0]} · ${topicName(i,g)}</option>`)).join('')
+      }
+      activity.onchange=level.onchange=configure
+      configure()
+    }
   }
   function room(){
     layout='room'
@@ -45,7 +64,7 @@ function onlineDesk(h,t){
       ${control('Leave room','leave','leave')}</div>
       <div class="roomLayout"><div class="deskArea">
         <div class="scene"><div class="scenery" style="${scenery(desk.hall)}"></div>
-          <div class="sceneTitle"><strong>${topics[desk.topic][0]}</strong><small>${esc(state.me.name)} · Your buzzer is ${desk.seat+1}</small></div>
+          <div class="sceneTitle"><strong>${desk.race?'Python code race':topicName(desk.topic,desk.level)}</strong><small>${Curriculum.levelName(desk.level)} · Your seat is ${desk.seat+1}</small></div>
           <div class="wood"><div class="grooves"></div></div><div id="liveSeats"></div>
           <button id="centre" data-live="view"><span>${icon('book',38)}</span><b id="centreLabel">View desk</b></button>
         </div><section id="board" tabindex="-1" aria-label="Shared activity screen"></section>
@@ -53,7 +72,7 @@ function onlineDesk(h,t){
       <aside class="conversation">
         <div id="admit" aria-live="polite"></div>
         <div class="tabs">${control('Chat','chatTab','')}${control('Leaderboard','scoreTab','')}</div>
-        <p id="chatHint">Discussion only · Use your own red buzzer.</p>
+        <p id="chatHint">${desk.race?'Discuss here. Submit code in your editor.':'Discussion only · Use your own red buzzer.'}</p>
         <div id="feed" role="log" aria-label="Study room conversation"></div>
         <form id="sendMsg"><input aria-label="Message in English" placeholder="Discuss in English..." maxlength="160" required autocomplete="off"><button aria-label="Send message">${icon('send',18)}</button></form>
       </aside></div></main>`
@@ -125,22 +144,23 @@ function onlineDesk(h,t){
     boardKey=key
     const centre=$('centreLabel')
     const number=d.seat+1
+    app.querySelector('.online').classList.toggle('codingNow',d.race&&d.phase==='playing'&&!preparing)
     if(d.phase==='lobby'||d.phase==='finished'){
       const best=Math.max(...d.scores)
       const winners=d.scores.map((pts,i)=>pts===best&&member(i)?name(i):'').filter(Boolean)
       centre.textContent=`Your seat · ${number}`
       const title=d.phase==='lobby'?`Room code · ${state.code}`:!best?'No winner this round':winners.join(' & ')+(winners.length===1?' wins!':' tie!')
-      const text=d.phase==='lobby'?`Share the code with friends. Each player gets one buzzer and ${d.seconds} seconds to answer.`:d.seats.map((id,i)=>id?`${name(i)} +${d.scores[i]}`:'').filter(Boolean).join(' · ')
+      const text=d.phase==='lobby'?(d.race?'Three coding tasks. Everyone can type. First to pass all six tests wins each task.':`${d.length} questions. Share the room code. Buzz first for ${d.seconds} seconds to answer.`):d.seats.map((id,i)=>id?`${name(i)} +${d.scores[i]}`:'').filter(Boolean).join(' · ')
       screen.innerHTML=`<div class="brief"><div><small>${state.members.length} / 4 PLAYERS · ${host()?'HOST':'SEAT '+number}</small><h2>${title}</h2><p>${text}</p></div>
         <div class="resultActions">${host()?(state.members.length>1?control(d.phase==='lobby'?'Start round':'Play again','deskStart'):'<span>Waiting for a player…</span>'):'<span>Waiting for host…</span>'}
         ${control('Copy room code','copy','nightBack')}</div></div>`
       return
     }
-    const count=`QUESTION ${d.step+1} / 3`
+    const count=`${d.race?'CHALLENGE':'QUESTION'} ${d.step+1} / ${d.length}`
     if(preparing){
       centre.textContent='Get ready'
-      screen.innerHTML=`<div class="brief" role="status"><div><small>${count}</small><h2>Get ready · Buzzer ${number}</h2>
-        <p>Wait for the question, then buzz in. The first player gets up to ${d.seconds} seconds to answer.</p></div>
+      screen.innerHTML=`<div class="brief" role="status"><div><small>${count}</small><h2>Get ready · Seat ${number}</h2>
+        <p>${d.race?'Get your editor ready. You have four minutes.':'Wait for the question, then buzz in. The first player gets up to '+d.seconds+' seconds to answer.'}</p></div>
         <strong class="startCount" id="startCount">${countdown()}</strong></div>`
       if(!app.querySelector('#sendMsg :focus'))screen.scrollIntoView({block:'nearest'})
       return
@@ -150,10 +170,17 @@ function onlineDesk(h,t){
       centre.textContent=won?'Correct answer!':'Review'
       screen.innerHTML=`<div class="brief result"><div role="status"><small>${count}</small>
         <h2>${won?(d.winner===d.seat?'You win':name(d.winner)+' wins')+'! +'+d.points+' points · '+(d.elapsed/1000).toFixed(1)+'s':'No correct answer'}</h2>
-        <p><strong>${d.letter} · ${esc(d.answer)}</strong> — ${esc(d.why)}</p></div>
-        <div class="resultActions">${host()?control(d.step===2?'Show winner':'Next question','deskNext'):'Waiting for host…'}
+        <p><strong>${d.race?esc(codeTasks[d.exercise].title):d.letter+' · '+esc(d.answer)}</strong> — ${esc(d.why)}</p></div>
+        <div class="resultActions">${host()?control(d.step+1===d.length?'Show winner':d.race?'Next challenge':'Next question','deskNext'):'Waiting for host…'}
         ${control('Explain in chat','explain','nightBack')}</div></div>`
-      if(won)say(d.winner,`I chose ${d.letter} — ${d.answer}!`)
+      if(won)say(d.winner,d.race?'All six tests passed!':`I chose ${d.letter} — ${d.answer}!`)
+      return
+    }
+    if(d.race){
+      centre.textContent='Open editor'
+      screen.innerHTML=`<div class="row"><small>${count} · FIRST TO PASS +${d.points}</small><b id="time"></b></div>${codeEditor(d.exercise,true)}`
+      wireEditor(d.exercise,source=>send('deskCode',{source}),d.id)
+      if(!app.querySelector('#sendMsg :focus'))screen.scrollIntoView({block:'nearest'})
       return
     }
     const mine=d.owner===d.seat,claimed=d.owner!==null,tried=d.used.includes(d.seat)
@@ -182,7 +209,10 @@ function onlineDesk(h,t){
       else board()
     }
     $('connection').textContent=offline?'Reconnecting…':state.hosted?'Online':'Local server'
-    if($('time'))$('time').textContent='00:'+String(Math.max(0,Math.ceil(left()/1000))).padStart(2,'0')
+    if($('time')){
+      const seconds=Math.max(0,Math.ceil(left()/1000))
+      $('time').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+    }
     for(let i=0;i<4;i++){
       const seat=$('seat'+i),ready=i===desk.seat&&available()
       const pressed=desk.phase==='playing'&&desk.owner===i
@@ -227,7 +257,7 @@ function onlineDesk(h,t){
   // Actions supersede outstanding polls. A slower hello must not restore
   // an old seat, round or answer form after a successful mutation.
   async function send(action='hello',fields={}){
-    if(busy||closed)return
+    if(busy||closed){if(action==='deskCode')throw Error('Wait for the room to reconnect.');return}
     const poll=action==='hello',seq=++epoch
     clearTimeout(pollTimer)
     if(action==='logout')return logoutStudy().catch(e=>toast(e.message))
@@ -247,7 +277,10 @@ function onlineDesk(h,t){
         if(next.error==='Sign in to continue.'){clearStudent();render();return}
         if(next.error?.startsWith('Free entries used'))return showEntryLimit()
         if(poll||response.status>=500)throw Error('Unavailable')
-        message(next.error||'Try again.')
+        if(action==='deskCode'&&$('codeResult')){
+          $('codeResult').textContent=next.error||'Try again.'
+          $('codeResult').className='failed'
+        }else message(next.error||'Try again.')
         retry=true
         return
       }
@@ -264,6 +297,7 @@ function onlineDesk(h,t){
     }catch{
       if(closed||seq!==epoch)return
       offline=true
+      if(action==='deskCode'&&$('codeResult'))$('codeResult').textContent='Connection interrupted. Check the round before retrying.'
       if(!state)app.innerHTML=lobby('<h2>Connecting…</h2><p>Cannot reach StepByStepStudy. Retrying automatically.</p>')
       else message('Connection interrupted. Reconnecting…')
     }finally{
@@ -283,8 +317,9 @@ function onlineDesk(h,t){
     e.preventDefault()
     if(form.id!=='sendMsg'&&!hasPlus()&&!entriesLeft(account))return showEntryLimit()
     if(form.id==='createRoom'){
-      const [hall,topic]=form.elements.topic.value.split('-').map(Number)
-      send('deskOpen',{hall,topic})
+      const race=form.elements.activity.value==='race'
+      const [hall,topic]=race?[0,6]:form.elements.topic.value.split('-').map(Number)
+      send('deskOpen',{hall,topic,level:+form.elements.level.value,length:+form.elements.namedItem('length').value,race})
     }else if(form.id==='joinRoom')send('request',{id:form.elements.room.value.trim(),campus:true})
     else{
       const text=form.elements[0].value.trim()

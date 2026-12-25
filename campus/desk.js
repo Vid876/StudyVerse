@@ -11,7 +11,8 @@ const intros=[
   ['What is an adverb?','An adverb can describe how an action happens, as in “walk slowly”.'],
   ['How do I find the sine of an acute angle?','Divide the opposite side by the hypotenuse in a right triangle.'],
   ['Why do we have seasons?','Earth’s tilted axis changes the angle and duration of sunlight during its orbit.'],
-  ['How do I spot a number pattern?','Compare consecutive terms. Check differences, then ratios.']
+  ['How do I spot a number pattern?','Compare consecutive terms. Check differences, then ratios.'],
+  ['What does a model learn from?','It uses examples in training data to learn patterns.']
 ]
 function peerReply(text,topic){
   const q=text.toLowerCase()
@@ -105,6 +106,7 @@ function answerControls(i,name,options,choose){
 function desk(h,t){
   const hall=halls[h], seats=[120,95,80,65],scores=[0,0,0,0],messages=[]
   let topic=t,tab=0,round=-1,phase='lounge',q,buzzer,winner=-1,started=0,botAt=0
+  let level=defaultLevel(h),count=3,tasks=[]
   let turn=0,speechTimer,replyTimer,botTimer,respond=true
   const who=i=>i===3?`You (${esc(learners[i])})`:learners[i]
   const seatHTML=i=>`<div class="seat seat${i}" id="seat${i}" style="--suit:${clothes[i===3?profile.shirt:i]}">
@@ -136,7 +138,7 @@ function desk(h,t){
   const screen=$('board'),feed=$('feed')
   function showTopic(){
     $('topicName').textContent=topics[topic][0]
-    $('unitName').textContent='Topic · '+topics[topic][1]
+    $('unitName').textContent=Curriculum.levelName(level)+' · '+topicName(topic,level)
     $('suggest').hidden=false
     $('suggest').textContent=intros[topic][0]
   }
@@ -212,12 +214,21 @@ function desk(h,t){
     phase='setup';scores.fill(0);round=-1;showTopic()
     $('centreLabel').textContent='Shared screen'
     screen.innerHTML=`<div class="config"><div class="row"><h2>Shared activity</h2><button id="discuss">Back to discussion</button></div>
-    <div class="row wrap"><label>Topic<select id="topic">${hall[5].map(k=>`<option value="${k}" ${k===topic?'selected':''}>${topics[k][0]} · ${topics[k][1]}</option>`).join('')}</select></label>
+    <div class="row wrap">${levelControl(level,h)}${lengthControl(count)}<label>Topic<select id="topic">${hall[5].map(k=>`<option value="${k}" ${k===topic?'selected':''}>${topicName(k,level)}</option>`).join('')}</select></label>
     ${btn('go:live-'+h+'-'+topic,'Play online','nightBack','Play online on separate devices','id="switchLive"')}
     <button id="startRound" class="primary">Start round ${icon('play',16)}</button></div>
     <p>Practice against three demo players. Press your red buzzer (4). You have 8 seconds to tap an option or type A–D and submit. Each correct answer earns 20 points.</p></div>`
     $('topic').onchange=e=>{topic=+e.target.value;$('switchLive').dataset.action='go:live-'+h+'-'+topic;intro()}
-    $('startRound').onclick=next
+    $('board').querySelector('[name="length"]').value=count
+    $('studyLevel').onchange=e=>{
+      level=+e.target.value
+      for(const option of $('topic').options)option.textContent=topicName(+option.value,level)
+    }
+    $('startRound').onclick=()=>{
+      count=+$('board').querySelector('[name="length"]').value
+      tasks=takeQuestions(topic,level,count)
+      next()
+    }
     $('discuss').onclick=lounge
     screen.focus({preventScroll:true})
     frameDesk()
@@ -232,14 +243,14 @@ function desk(h,t){
   function next(){
     clearTimeout(replyTimer);clearTimeout(botTimer);quiet()
     for(const seat of document.querySelectorAll('.winner'))seat.classList.remove('winner')
-    if(++round===3)return finish()
-    q=question(topic,round)
+    if(++round===tasks.length)return finish()
+    q=tasks[round]
     started=performance.now()
     buzzer=createBuzzer(q.options.indexOf(q.answer),started)
     phase='playing'
     $('suggest').hidden=true
     screen.innerHTML=`<div class="questionBox">
-      <div class="prompt"><div class="row"><small>QUESTION ${round+1} / 3</small>
+      <div class="prompt"><div class="row"><small>QUESTION ${round+1} / ${tasks.length}</small>
       <div class="clock">${icon('focus',17)}<strong id="time">00:45</strong></div></div>
       <h3>${esc(q.text)}</h3>${q.code?`<pre>${esc(q.code)}</pre>`:''}</div>
       <div id="answerPad" role="region" aria-label="Desk answers"></div></div>`
@@ -306,10 +317,10 @@ function desk(h,t){
     $('centreLabel').textContent=i<0?'Time to review':'Correct answer!'
     $('suggest').hidden=false
     $('suggest').textContent=`Can you explain why ${letter} is correct?`
-    screen.innerHTML=`<div class="brief result"><div role="status"><small>QUESTION ${round+1} / 3</small>
+    screen.innerHTML=`<div class="brief result"><div role="status"><small>QUESTION ${round+1} / ${tasks.length}</small>
       <h2>${i===-1?'No correct answer':`${i===3?'You win':who(i)+' wins'}! +20 points · ${seconds}s`}</h2>
       <p><strong>${letter} · ${esc(q.answer)}</strong> — ${esc(q.why)}</p></div>
-      <div class="resultActions"><button class="primary" id="nextQuestion">${round===2?'Show winner':'Next question'} ${icon('arrow',16)}</button>
+      <div class="resultActions"><button class="primary" id="nextQuestion">${round+1===tasks.length?'Show winner':'Next question'} ${icon('arrow',16)}</button>
       <button id="explainAnswer">${icon('chat',17)}Explain in chat</button></div></div>`
     $('nextQuestion').onclick=next
     $('explainAnswer').onclick=()=>{
@@ -375,8 +386,8 @@ function desk(h,t){
         $('sendMsg').elements[0].focus()
         return
       }
-      const example=topics[topic][2][turn%3]
-      ask(+seat,[example[0],example[6]].filter(Boolean).join(' '),example[1]+'. '+example[5])
+      const example=Curriculum.get(topic,level,turn++%Curriculum.size)
+      ask(+seat,[example.text,example.code].filter(Boolean).join(' '),example.answer+'. '+example.why)
     }
   }
   $('centre').onclick=setup

@@ -53,7 +53,7 @@ test('the answer field understands letters and rejects unrelated text',()=>{
   assert.deepEqual(['a',' B ','Option c','d'].map(answerIndex),[0,1,2,3])
   for(const text of ['','AC','5','E','A is correct','why B?'])assert.equal(answerIndex(text),-1)
 })
-test('each campus entrance leads to a populated room with three playable questions per topic',()=>{
+test('each campus entrance has a discussion opener and three introductory examples per topic',()=>{
   assert.equal(new Set(doors.map(d=>d[0])).size,6)
   for(const [index,x,y] of doors){
     assert(x>0&&x<100&&y>0&&y<100)
@@ -165,6 +165,30 @@ function mockEntries(context){
     return {ok:true,json:async()=>({trial:allowed?{...trial}:{used:10},premium:0,allowed})}
   }
 }
+test('local practice and solo replay share persistent rotations for each class and course',async()=>{
+  const {run,view}=await campusBrowser()
+  run("useProfile({actor:'learner',grade:'Class 7',goal:'Python'})")
+  const html=view('games')
+  assert.match(html,/120 questions per subject/)
+  assert.match(html,/Class 7<\/option>/)
+  assert.match(html,/Race with friends/)
+  assert.equal(run('defaultLevel()'),7)
+  assert.equal(run('recommendedTopic(7)'),6)
+  assert.equal(run('levelTopics(15).includes(6)'),false)
+  const found=new Set()
+  for(let i=0;i<12;i++){
+    const items=run(i%2?'soloSet(5,6,7,10)':'takeQuestions(6,7,10)')
+    for(const q of items)found.add(q.code)
+    run('localDecks.clear()')
+  }
+  assert.equal(found.size,120)
+  assert.equal(run('pickExercise(null,7,false)'),0)
+  assert.equal(run('pickExercise(null,7,true)'),0)
+  assert.equal(run('pickExercise(null,7,false)'),1)
+  assert.equal(run('pickExercise(4,7,false)'),4)
+  assert.equal(run('pickExercise(null,10,false)'),8)
+  assert.equal(run('pickExercise(null,12,false)'),16)
+})
 test('the public campus and student sign-in screens share a readable brand and the supplied logo',async()=>{
   const {view,context}=await campusBrowser()
   for(const route of ['home','campus','rooms','games','books','tutor','plans','login','signup','forgot']){
@@ -183,7 +207,7 @@ test('visitors can browse without a profile and their selected game is remembere
   assert.match(view('games'),/Game Modes/)
   assert.match(view('rooms'),/Choose Your Room/)
   assert.match(view('books'),/Browse study guides/)
-  for(const key of ['room-1-1','solo-0','live-0-0','practice','progress','settings']){
+  for(const key of ['room-1-1','solo-0','solo-3','solo-5-6-7-100','live-0-6-race','live-0-0','practice','progress','settings']){
     assert.match(view(key),/Create your account/)
     assert.match(view('login'),/Welcome back/)
     assert.equal(session.get('studyReturn'),key)
@@ -241,7 +265,7 @@ test('ten free entries span activities, survive login and block every eleventh e
   assert.equal(await run("enterTrial(account,'live','AB1234')"),true)
   assert.equal(await run("enterTrial(account,'live','FFE123')"),false)
   run("clearStudent();useProfile({actor:'alexa',premium:0,trial:{used:10}})")
-  for(const dest of ['room-1-1','solo-0','solo-4','solo-5-1','live-0-0']){
+  for(const dest of ['room-1-1','solo-0','solo-3','solo-4','solo-5-1','live-0-6-race','live-0-0']){
     assert.match(await play(dest),/All 10 free entries used/)
     assert.equal(nodes.modal.open,true)
     assert.match(nodes.modal.innerHTML,/View Plus plans/)

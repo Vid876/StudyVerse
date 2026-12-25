@@ -48,19 +48,23 @@ const topics=[
   ['Reasoning','Patterns',[
     ['Which number comes next in 3, 6, 12, 24, …?','48','36','30','40','Each term is twice the previous term.'],
     ['If all robins are birds and all birds have wings, what follows?','All robins have wings','All birds are robins','Only robins have wings','No robins have wings','Apply the rule about all birds to the smaller group of robins.'],
-    ['Which number comes next in 1, 4, 9, 16, …?','25','18','24','32','These are consecutive square numbers. The fifth is 5 times 5.']]]
+    ['Which number comes next in 1, 4, 9, 16, …?','25','18','24','32','These are consecutive square numbers. The fifth is 5 times 5.']]],
+  ['AI & Machine Learning','Data & predictions',[
+    ['What is a feature?','An input variable','A file type','A screen','A browser','A feature is an input used to make predictions.'],
+    ['Which set measures performance on unseen examples?','Test set','Training set','Feature name','Row number','A held-out test set helps evaluate new predictions.'],
+    ['Which task predicts a continuous value?','Regression','Sorting','Clustering','Counting columns','Regression predicts numeric quantities such as travel time.']]]
 ]
 const halls=[
-  ['Programming','Coding & Development','Java · Python · DSA','rover','#1663be',[0,6,11]],
+  ['Programming','Coding & Development','Java · Python · AI & ML','rover','#1663be',[0,6,12,11]],
   ['School','Class 6–12','All subjects','school','#00816c',[1,2,3,7,8,10,9]],
-  ['IIT-JEE','Engineering Entrance','Physics · Chemistry · Maths','college','#be344d',[2,7,9]],
+  ['IIT-JEE','Engineering Entrance','Physics · Chemistry · Maths','college','#be344d',[2,7,9,1]],
   ['NEET','Medical Entrance','Physics · Chemistry · Biology','medical','#bc296b',[3,7,2]],
-  ['Government Exams','SSC · UPSC · Railway','Banking · General studies','shield','#3353c4',[4,11,10,8]],
+  ['Government Exams','SSC · UPSC · Railway','Banking · General studies','shield','#3353c4',[4,11,10,8,1]],
   ['Student Zone','Study Together','Discussions · Support','users','#7d35c9',[5,8,11]]
 ]
 const learners=['Aarav','Sneha','Rohan','Vidya']
 const modes=[
-  ['Quick Quiz','60 seconds to play','bolt'],['Battle Mode','2–4 online players','users'],['Survival Mode','Three lives','heart'],['Coding Challenge','Solve real problems','rover'],['Daily Challenge','New every day','calendar']
+  ['Quick Quiz','60 seconds to play','bolt'],['Battle Mode','2–4 online players','users'],['Survival Mode','Three lives','heart'],['Coding Challenge','Write and run Python','rover'],['Daily Challenge','New every day','calendar']
 ]
 const books=[
   ['Mathematics Notes','School','Class 6–12',500,'#157a9f',[1,9]],

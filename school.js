@@ -194,6 +194,10 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       return classic
     }
     if(b.op==='enter')return {result:await enter(p,b)}
+    if(b.op==='solve'||(b.op==='room'&&b.command==='deskCode')){
+      await limit(p.actor+'/code',40,60000)
+      if(b.op==='solve')return {result:require('./code-judge').judge(b.exercise,b.source)}
+    }
     if(b.op==='room'){
       const rules={...defaults,...JSON.parse(p.rules||'{}')}
       if(b.command==='request')await limit(p.actor+'/join',10,60000)

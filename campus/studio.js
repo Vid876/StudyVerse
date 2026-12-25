@@ -115,7 +115,7 @@ async function render(resuming=false){
   modal.close()
   app.classList.remove('expanded')
   document.documentElement.classList.toggle('still',!profile.motion)
-  const [key,a,b]=location.hash.slice(1).split('-')
+  const [key,a,b,g,n]=location.hash.slice(1).split('-')
   route=key||'home'
   if(route==='admin'){location.replace('/admin');return}
   const authPage=['signup','login','forgot','reset'].includes(route)
@@ -152,16 +152,19 @@ async function render(resuming=false){
         return
       }
     }
-    cleanup=route==='room'?desk(+a,+b):solo(+a,Array.isArray(topics[b])?+b:null)
+    const level=Curriculum.valid(+g)?+g:defaultLevel()
+    cleanup=route==='room'?desk(+a,+b):a==='3'?codeSolo(/^\d+$/.test(b)?+b:null,level,resuming===true):
+      solo(+a,Array.isArray(topics[b])?+b:null,level,Curriculum.lengths.includes(+n)?+n:10)
   }
   else if(route==='live'&&validRoom){
     if(!hasPlus()&&!entriesLeft(account)&&!readTrial(account).live)return showEntryLimit()
-    cleanup=onlineDesk(+a,+b)
+    cleanup=onlineDesk(+a,+b,g==='race')
   }
   else{
     if(!Object.hasOwn(views,route))route='home'
     shell(views[route]())
     if(route==='plans'||route==='practice')cleanup=membershipView(route)
+    if(route==='games')bindQuestionPanel()
     if(route==='campus')cleanup=walk()
     if(route==='tutor')initTutor()
     if(account&&(route==='books'||route==='rewards'))refreshGuides()

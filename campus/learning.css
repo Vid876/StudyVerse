@@ -1,0 +1,80 @@
+/* Questions and coding exercises use the same gold and graphite as the campus. */
+.questionPanel,.labMenu{padding:clamp(18px,2.2vw,32px);margin:20px 0}
+.questionPanel b,.labTag{font-size:13px;color:#835315;font-weight:700}
+#pickSet{display:grid;grid-template-columns:1.15fr 1.4fr .75fr auto;gap:16px;align-items:end;margin:18px 0 12px}
+#pickSet select{margin:7px 0 0}
+#pickSet label,.joinCard label,#quizFields,.config label,.workbench>*{min-width:0}
+#pickSet select,.joinCard select,.config select{width:100%;max-width:100%;min-height:45px}
+#pickSet button{min-height:45px}
+.questionPanel p{font-size:14px}
+.labMenu{display:grid;grid-template-columns:1fr auto;gap:16px 24px;align-items:center;background:linear-gradient(110deg,#1c1f20,#32312c);color:white;border:1px solid #3d3e3b}
+.labTag,.workbench small,.soloLab .labEnd,.soloLab #solvedCount{color:#ebca90;letter-spacing:.035em;font-weight:600;font-size:13px}
+.labMenu h2{font:normal clamp(25px,2vw,34px)/1.2 var(--display);margin:7px 0}
+.labMenu p,.labMenu summary{color:#efede5}
+.labMenu .primary{background:#efce8d;color:#261c0d}
+.labMenu .soft{color:white;border:1px solid #ffffff40;background:#ffffff0a}
+.labMenu details{grid-column:1/-1;background:transparent;border-top:1px solid #ffffff29;padding:12px 0 0;margin:0;border-radius:0}
+.workbench details{background:#1a1d1f;border:1px solid #ffffff26;margin:8px 0;padding:6px 12px}
+.workbench details[open] p,.workbench details[open] pre{margin:6px 0 10px}
+.labMenu summary,.workbench summary{cursor:pointer;padding:6px 0;font-weight:600}
+.labMenu h3{font-size:15px;margin:14px 0;color:#ebca90}
+.taskLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}
+.taskLinks button{padding:10px;justify-content:flex-start}
+.soloLab{width:min(1130px,94%);margin:auto;padding:clamp(18px,4vw,56px) 0}
+.workbench{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:clamp(18px,2vw,32px);align-items:start;padding-block:18px}
+.soloLab .workbench{background:linear-gradient(125deg,#2c2c29,#222326);padding:clamp(16px,2.5vw,34px);border-radius:22px;border:1px solid #4e4c44;margin:25px 0}
+.workbench h2{margin:8px 0 12px}
+.workbench p{color:#eeede7;line-height:1.6}
+.workbench summary{color:#f3d299}
+.examples{display:grid;gap:6px;margin:14px 0}
+.examples>div{padding:11px 12px;border-radius:9px;background:#191a1a;display:flex;align-items:baseline;gap:9px;justify-content:space-between;flex-wrap:wrap}
+.examples code,.sourcePane code,.workbench pre{font:14px/1.6 Consolas,monospace;color:#faf5e8;white-space:pre-wrap;overflow-wrap:anywhere}
+.sourcePane label{padding:11px 16px;display:block;color:white;background:#34383b;border:1px solid #5d6061;border-bottom:none;border-radius:12px 12px 0 0}
+.sourcePane label code{color:#9ee3d5;font-size:16px}
+.sourcePane textarea{display:block;resize:vertical;tab-size:4;min-height:136px;width:100%;margin:0;background:#101416;color:#f8e1ac;border:1px solid #5d6061;border-radius:0 0 12px 12px;font:16px/1.55 Consolas,monospace;padding:12px 15px 15px 3em;caret-color:white}
+.sourcePane textarea::placeholder{color:#a9acae}
+#editorHelp,#board #editorHelp{display:block;color:#c4c3bc;letter-spacing:normal;margin:7px 0 13px;font-weight:400}
+.workbench .row{justify-content:flex-start}
+.workbench button{min-height:43px}
+#codeResult{margin-top:10px;min-height:26px;overflow-wrap:anywhere;font-size:14px}
+.workbench .passed{color:#8be4c8!important}
+.workbench .failed{color:#ffb8ac!important}
+.codingNow .buzzer{visibility:hidden}
+.codingNow .roomLayout,.playScene:has(.config) .roomLayout{height:auto;min-height:calc(100dvh - 70px)}
+.codingNow .deskArea{grid-template-rows:minmax(390px,46vh) auto}
+.codingNow .conversation{max-height:calc(100dvh - 70px);align-self:start;position:sticky;top:0}
+.codingNow #time{font-variant-numeric:tabular-nums}
+.codingNow .workbench{padding-bottom:0}
+.playScene #board:has(.config){align-content:start}
+.config label{min-width:125px}
+.soloLayout{grid-template-columns:230px minmax(0,1fr)}
+#quiz h2,.answers button,#board h3,.brief,.practice button{overflow-wrap:anywhere}
+#quiz pre,.questionBox pre,.practice pre{overflow-wrap:anywhere;white-space:pre-wrap}
+#quiz small{color:var(--gold);display:block;margin-bottom:10px}
+.joinCard form .stack,#quizFields{gap:5px}
+.joinCard #createRoom{gap:8px}
+@media(max-width:1160px){
+ #pickSet{grid-template-columns:1fr 1fr}
+ .labMenu{grid-template-columns:1fr}
+ .codingNow .workbench{grid-template-columns:1fr}
+}
+@media(max-width:850px){
+ .codingNow .conversation{position:relative;max-height:none}
+ .codingNow .deskArea{grid-template-rows:340px auto}
+ .codingNow #board{padding-block:18px}
+ .workbench{grid-template-columns:1fr}
+ .soloLab .labEnd{justify-content:flex-start}
+}
+@media(max-width:550px){
+ #pickSet{gap:12px;grid-template-columns:1fr}
+ .labMenu .row{gap:8px}
+ .labMenu .row button{padding-inline:14px;min-height:45px}
+ .workbench .row button{padding-inline:12px;flex-grow:1}
+ .soloLab .workbench{padding:13px}
+ .sourcePane textarea{padding-left:1.4em}
+ .codingNow .deskArea{grid-template-rows:278px auto}
+ .taskLinks{grid-template-columns:1fr 1fr}
+ #quiz .row{flex-wrap:wrap}
+ .config .row{flex-wrap:wrap}
+ .config .primary{margin-top:0}
+}

@@ -3,15 +3,13 @@ let category=0,progressTab=0,tutorTopic=9,tutorLevel=1
 const filters=(items,action,index)=>`<div class="tabs">${items.map((label,i)=>btn(action+':'+i,label,'','',`aria-pressed="${index===i}"`)).join('')}</div>`
 function gamesPage(){
   return `<h1>Game Modes</h1><p class="sub">Play solo or share the desk with friends.</p>
-  ${trialNote()}
+  ${trialNote()}${questionPanel()}${codeMenu()}
   <div class="modeGrid">${modes.map(([name,desc,glyph],i)=>btn(i===1?'go:live-0-0':'go:solo-'+i,`${icon(glyph,44)}<h3>${name}</h3><small>${desc}</small><b>Play</b>`,'mode')).join('')}</div>
   <h2 class="sectionTitle">Subject Master</h2><div class="subjects">${subjectList.map(([name,,t])=>btn('go:solo-5-'+t,icon('medal',25)+name,'subject')).join('')}</div>
   <h2 class="sectionTitle">Group study</h2><div class="previews">${[0,1,2,3].map(preview).join('')}</div>`
 }
-function solo(mode,t){
-  const daily=Math.floor(Date.now()/86400000)
-  let bank=mode===3?[0,6]:mode===4?[daily%topics.length]:t!==null?[t]:mixed(topics.map((_,i)=>i))
-  const tasks=bank.flatMap(i=>[0,1,2].map(n=>question(i,n))).slice(0,mode===0?10:mode===2?15:6)
+function solo(mode,t,level,count){
+  const tasks=soloSet(mode,t,level,count)
   let pos=0,lives=3,points=0,end=performance.now()+60000,active=true,answered=false,correct=0
   app.innerHTML=`<main id="content" tabindex="-1" class="playScene solo"><div class="nightBar">${logo()}${btn('go:games',icon('back')+'Solo Play','nightBack')}${demo()}<span id="wallet">${money(profile.points)}</span></div>
   <div class="soloLayout"><nav>${modes.map(([name,,glyph],i)=>btn(i===1?'go:live-0-0':'go:solo-'+i,icon(glyph)+name,i===mode?'selected':'')).join('')}</nav><section id="quiz"></section></div></main>`
@@ -25,8 +23,8 @@ function solo(mode,t){
     if(pos>=tasks.length||!lives)return finish()
     answered=false
     const q=tasks[pos]
-    quiz.innerHTML=`<div class="row"><h2>${modes[mode]?.[0]||topics[t][0]}</h2><span id="timer">${mode===2?'♥ '+lives:mode===0?'01:00':''}</span><b>${pos+1} / ${tasks.length}</b></div><progress max="${tasks.length}" value="${pos+1}"></progress>
-      <h2>${esc(q.text)}</h2>${q.code?`<pre>${esc(q.code)}</pre>`:''}
+    quiz.innerHTML=`<div class="row"><h2>${modes[mode]?.[0]||topicName(t,level)}</h2><span id="timer">${mode===2?'♥ '+lives:mode===0?'01:00':''}</span><b>${pos+1} / ${tasks.length}</b></div><progress max="${tasks.length}" value="${pos+1}"></progress>
+      <small>${Curriculum.levelName(level)} · ${topicName(q.topic,level)}</small><h2>${esc(q.text)}</h2>${q.code?`<pre>${esc(q.code)}</pre>`:''}
       <div class="answers">${q.options.map((s,i)=>`<button><b>${'ABCD'[i]}</b>${esc(s)}</button>`).join('')}</div>
       <p id="feedback" role="status"></p><button class="primary" id="advance" disabled>Next ${icon('arrow')}</button>`
     const options=quiz.querySelectorAll('.answers button')
@@ -70,7 +68,7 @@ function tutorPage(){
 function initTutor(){
   const practice=$('practice'),explain=$('explain')
   function show(){
-    const list=Array.from({length:tutorLevel+1},(_,i)=>question(tutorTopic,i,false))
+    const list=takeQuestions(tutorTopic,defaultLevel(),tutorLevel+1)
     practice.innerHTML=list.map((q,k)=>`<div class="practice"><b>${k+1}. ${esc(q.text)}</b>${q.code?`<pre>${esc(q.code)}</pre>`:''}${q.options.map((v,i)=>`<button data-q="${k}" data-i="${i}">${'ABCD'[i]}) ${esc(v)}</button>`).join('')}</div>`).join('')
     explain.innerHTML=`<p>${intros[tutorTopic].join(' ')}</p><p>Choose an answer to see the reasoning.</p>`
     practice.onclick=e=>{

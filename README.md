@@ -36,7 +36,9 @@ For a trusted, isolated local demo on multiple devices, a host can explicitly bi
 
 - Local accounts, avatar choices, coins and projects are stored in `data/studyverse.db`. Live rooms and browser sessions end on a server restart. The data folder is excluded from Git.
 - The Library ships with five sample lessons in `lessons.json`. To customise it, copy that file to `materials/catalog.json` if you do not already have a local catalog. Add PDFs to `materials` and entries with title, level, tag, file and pages to the local catalog. The entire `materials` directory stays on this computer and is excluded from Git.
-- Run `node --test test.js campus.test.js school.test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
+- Under Games, pick a level, subject and round length. Each subject has 120 prompts per supported level, including numerical variants and different ways to test the same concept. Solo play and practice desks share a shuffled sequence in the student's browser. Online replays use the room's shared sequence until the room closes.
+- Code Lab has 24 Python exercises. It supports a limited set of integer and list operations, conditionals and bounded loops. The browser runs two examples and the server checks six cases. In a race, 2–4 learners get three challenges with four minutes each. The first correct submission wins each challenge.
+- Run `node --test test.js campus.test.js school.test.js sales.test.js learning.test.js` for isolated tests using an in-memory database. No test accounts are added to the application database.
 
 ## Optional private GitHub sync
 

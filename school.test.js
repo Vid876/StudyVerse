@@ -262,6 +262,52 @@ test('isolated study tables preserve private accounts, turn ownership, server ru
   assert.equal((await host.room('hello')).desk,null)
   assert.equal((await team[4].room('hello')).desk.phase,'lobby')
 })
+test('four accounts can code at once, with a single verified winner and fresh tasks',async t=>{
+  const now=Date.now
+  let elapsed=0
+  t.mock.method(Date,'now',()=>now()+elapsed)
+  const team=Array.from({length:4},()=>client()),host=team[0]
+  for(const [i,p] of team.entries())await p('register',registration('Coder'+i))
+  const answers=["return 3 * wins + draws","return (children + seats - 1) // seats","return minutes % 60","return max(0, 4 - joined)","return abs(a - b)","return budget % price","if score >= target:\n    return 1\nreturn 0","return sum(points)"]
+  await assert.rejects(client()('solve',{exercise:0,source:answers[0]}),/Sign in/)
+  assert.equal((await host('solve',{exercise:0,source:answers[0]})).passed,6)
+  const {code}=await host.room('deskOpen',{hall:0,topic:6,level:7,race:true})
+  for(const p of team.slice(1)){
+    await p.room('request',{id:code})
+    const {requests}=await host.room('hello')
+    await host.room('respond',{id:requests[0].id,accept:true})
+  }
+  const seen=new Set()
+  for(let r=0;r<2;r++){
+    await host.room('deskStart')
+    for(let i=0;i<3;i++){
+      const {exercise,id,points}=host.state.desk
+      assert.ok(!seen.has(exercise))
+      seen.add(exercise)
+      const source=answers[exercise]
+      for(const p of team){
+        const {desk}=await p.room('hello')
+        assert.equal(desk.exercise,exercise)
+        assert.equal(desk.id,id)
+        assert.ok(desk.race&&!desk.options&&!desk.answer)
+      }
+      await assert.rejects(host.room('deskCode',{source}),/countdown/)
+      elapsed+=3200
+      await assert.rejects(host.room('deskCode',{seat:2,source}),/own seat/)
+      await assert.rejects(host.room('deskAnswer',{choice:1}),/Submit code/)
+      await assert.rejects(host.room('deskCode',{source:'return 99999'}),/tests passed/)
+      const results=await Promise.allSettled(team.map(p=>p.room('deskCode',{source})))
+      assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+      const state=await host.room('hello')
+      assert.equal(state.desk.phase,'result')
+      assert.equal(state.desk.scores.reduce((a,b)=>a+b),points*(i+1))
+      assert.ok(!JSON.stringify(state).includes('source'))
+      await host.room('deskNext')
+      await assert.rejects(host.room('deskCode',{source,question:id}),/changed|ended/)
+    }
+    assert.equal(host.state.desk.phase,'finished')
+  }
+})
 test('the ten entries follow the account across sessions and never exceed the limit',async()=>{
   const phone=client(),desktop=client()
   const user=registration('TrialMember')

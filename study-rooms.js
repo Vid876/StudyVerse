@@ -100,7 +100,7 @@ async function roomAction(db,user,b,hosted,audit,rules){
           r.messages.push({id:player.id,name:player.name,text,at:now})
           r.messages=r.messages.slice(-50)
         }else{
-          check(['deskStart','deskNext','deskBuzz','deskAnswer'].includes(command),'Unknown action.')
+          check(['deskStart','deskNext','deskBuzz','deskAnswer','deskCode'].includes(command),'Unknown action.')
           if(command==='deskStart'){
             check(!rules.paused,'The owner paused new rounds.')
             r.desk.rules=rules
