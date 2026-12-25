@@ -2,14 +2,15 @@
 ;(()=>{
   const footer=document.getElementById('siteFooter')
   if(!footer)return
+  footer.lang='en'
   footer.innerHTML=`<div class="svFootInner">
-    <section class="svAbout"><a class="svWord" href="/"><img src="/campus/StepByStepStudy-transparent.png" width="192" height="128" alt="Step By Step Study"></a>
+    <section class="svAbout"><a class="svWord" href="/"><img src="/campus/StepByStepStudy-transparent.png" width="192" height="128" alt="StepByStepStudy"></a>
     <p>Learn with friends through quizzes and study rooms, from Class 6 to college.</p></section>
     <section class="svGroup"><h2>Learn</h2>
       <div class="svLinks" id="svLearn"><a href="/#rooms">Study rooms</a><a href="/#practice">Maths practice</a><a href="/#books">E-books</a><a href="/#plans">Plans &amp; pricing</a></div>
     </section>
     <section class="svGroup"><h2>Company</h2>
-      <div class="svLinks" id="svCompany"><a href="/careers">Careers</a><a href="/blog">Blog</a><a href="/privacy.html">Privacy</a></div>
+      <div class="svLinks" id="svCompany"><a href="/careers">Careers</a><a href="/blog">Study blog</a><a href="/privacy.html">Privacy</a></div>
     </section>
     <section class="svGroup"><h2>Contact</h2>
       <div class="svLinks" id="svContact"><p>Vidya Chauhan</p>
@@ -17,7 +18,7 @@
       <a class="svPhone" href="tel:+919305793685">+91 9305793685</a>
       <a class="svPhone" href="tel:+919582119305">+91 9582119305</a></div>
     </section>
-  </div><div class="svCopyright">© ${new Date().getFullYear()} Step By Step Study. All rights reserved.</div>`
+  </div><div class="svCopyright">© ${new Date().getFullYear()} StepByStepStudy. All rights reserved.</div>`
 
   const mobile=window.matchMedia('(max-width: 720px)')
   for(const panel of footer.querySelectorAll('.svLinks')){

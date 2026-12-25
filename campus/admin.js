@@ -69,7 +69,7 @@ function adminConsole(){
   function revenue(){
     const {gross,refunds}=data.total
     return `<div class="figures">${stat('Gross receipts',rupees(gross),'All time')}${stat('Refunds',rupees(Math.abs(refunds)),'All time')}${stat('Net receipts',rupees(+gross + +refunds),'Before costs and taxes')}</div>`+
-      card('Step By Step Study Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
+      card('StepByStepStudy Plus · All time',`<div class="figures">${stat('Pass orders',data.sales.requests,'Includes cancelled orders')}${stat('Verified payments',data.sales.verified,'Includes later refunds')}${stat('Active paid passes',data.sales.active_paid,'Excludes free grants')}${stat('Net pass receipts',rupees(data.sales.pass_net),'After recorded refunds')}</div>
       ${table(['Term','Price','Paid orders','Net receipts'],data.plans.map(p=>[passTerm(p),rupees(p.amount),data.sales[p.id],rupees(data.sales[p.id+'_net'])]))}
       <p>Verified orders only. Pending transfers and free access are excluded. Refunded orders are removed from these totals.</p>
       ${data.sales.monthly||data.sales.quarterly?`<p>Previous offers · 30 days × ${data.sales.monthly} · 90 days × ${data.sales.quarterly}</p>`:''}
@@ -102,7 +102,7 @@ function adminConsole(){
     app.innerHTML=`<main class="office" id="content" tabindex="-1">
       <aside class="ownerSide">${logo()}<small>OWNER CONSOLE</small><nav>${labels.map((s,i)=>action('tab',icon(glyphs[i],18)+s,i,i===tab?'selected':'')).join('')}</nav>
       ${btn('go:home',icon('back',17)+'Campus','backCampus')}</aside>
-      <div class="officeMain"><header class="row wrap"><div><small>Step By Step Study / Administration</small><h1>${labels[tab]}</h1></div>
+      <div class="officeMain"><header class="row wrap"><div><small>StepByStepStudy / Administration</small><h1>${labels[tab]}</h1></div>
       <div class="row">${action('refresh','Refresh')}<b>${esc(account.full||account.actor)}</b>${btn('password','Change password','soft')+btn('signOut','Sign out','leave')}</div></header>
       ${[overview,()=>students(),games,()=>students(true),revenue,blog,()=>card('Latest 60 account and owner events',recent(60))][tab]()}</div></main>`
     if(tab===4){$('forecast').oninput=estimate;estimate()}
@@ -138,7 +138,7 @@ function adminConsole(){
       <label>Title<input name="title" required maxlength="100" value="${esc(p.title||'')}"></label>
       <label>URL slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" ${p.slug?'readonly':''} placeholder="learn-java-arrays" value="${esc(p.slug||'')}"></label>
       <label>Search description<textarea name="excerpt" required maxlength="180">${esc(p.excerpt||'')}</textarea></label>
-      <label>Article text<textarea name="body" rows="9" required maxlength="12000">${esc(p.body||'')}</textarea></label>
+      <label>Article text<small>Separate paragraphs with a blank line. Start a heading with ## and a space. Start a question with ? and a space, then put the answer on the next line.</small><textarea name="body" rows="9" required maxlength="12000">${esc(p.body||'')}</textarea></label>
       <div class="row wrap"><button class="soft" value="draft">${+p.published?'Unpublish to draft':'Save draft'}</button><button value="publish" class="primary">Publish</button></div></form>`)
   }
   async function handleClick(e){

@@ -43,7 +43,7 @@ async function emailReset(address,token){
   const url=(process.env.STUDYVERSE_ORIGIN||origin)+'/#reset-'+token
   const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},
-    body:JSON.stringify({from:process.env.STUDYVERSE_FROM,to:[address],subject:'Reset your Step By Step Study password',
+    body:JSON.stringify({from:process.env.STUDYVERSE_FROM,to:[address],subject:'Reset your StepByStepStudy password',
       text:'Use this private link within 15 minutes to reset your password. If you did not request this, ignore the message.\n\n'+url})})
   if(!response.ok)throw Error('Email unavailable')
 }
@@ -301,7 +301,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       db(`SELECT actor,email,details,joined,last_login,blocked,access_end AS premium,verified FROM sv_profiles JOIN sv_access USING(actor)
         WHERE actor LIKE ? OR email LIKE ? OR lower(details) LIKE ? ORDER BY COALESCE(last_login,0) DESC,actor LIMIT 21 OFFSET ?`,[pattern,pattern,pattern,page*20]),
       settings(),sales.report(),
-      db('SELECT slug,title,excerpt,published,updated FROM sv_posts ORDER BY updated DESC LIMIT 100'),
+      require('./publishing').adminPosts(db),
       db("SELECT actor,kind,info,created FROM sv_activity WHERE kind <> 'round' ORDER BY created DESC LIMIT 60"),
       db('SELECT code,snapshot,touched FROM sv_desks WHERE touched>? ORDER BY touched DESC LIMIT 50',[now-300000]),
       db('SELECT * FROM sv_visits WHERE day>=? ORDER BY day',[new Date(now-6*day).toISOString().slice(0,10)]),

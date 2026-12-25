@@ -11,7 +11,7 @@ function publish(file,name=file){
 }
 // The campus is the landing page. Classic keeps its existing API and cloud saves.
 for(const name of ['index.html','careers.html','admin.html','classic.html','privacy.html','robots.txt','style.css','app.js','room.js','build.js','icons.js'])publish(name)
-for(const file of ['account.js','brand.js','brand.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','StepByStepStudy-transparent.png','hero.png','rooms.png','courtyard.mjs','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js']){
+for(const file of ['account.js','brand.js','brand.css','blog.css','membership.js','membership.css','upi-qr.js','ui.js','admin.js','office-login.js','office.css','StepByStepStudy-transparent.png','hero.png','rooms.png','courtyard.mjs','theme.css','stage.css','data.js','people.js','studio.js','desk.js','live.js','walk.js','pages.js']){
   publish('campus/'+file)
 }
 for(const room of ['game','library','study','lounge','cafe','bedroom'])publish('scenes/'+room+'.jpg')

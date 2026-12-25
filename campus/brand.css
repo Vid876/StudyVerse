@@ -8,8 +8,9 @@ body>main:first-child + #siteFooter{margin-top:auto}
 .diceMark{display:block;position:relative;overflow:hidden;flex:none;width:calc(var(--mark)*1.12);height:var(--mark);border-radius:26%;background:#fffcf4;box-shadow:0 1px 2px #0001}
 .diceMark img{position:absolute;width:184%;height:auto;max-width:none;left:-46%;top:-9%;clip-path:inset(0 0 24%)}
 .brand .brandName{font:750 var(--name)/1.1 "Segoe UI Variable","Segoe UI",Arial,sans-serif;color:inherit;letter-spacing:-.045em;text-align:center}
-.brandName span{display:flex;align-items:center;gap:.55em;margin-top:.42em;text-transform:uppercase;letter-spacing:.29em;font-size:.58em;font-weight:700;color:var(--foil)}
-.brandName span:before,.brandName span:after{content:"";flex:1;height:1px;background:currentColor;opacity:.65}
+.brandName span{color:var(--foil)}
+#sidebar .brand{--name:clamp(15px,1.2vw,19px);--mark:clamp(36px,2.85vw,48px)}
+.hero .eyebrow span{letter-spacing:.03em;text-transform:none;font-size:14px}
 .topbar .brand{--foil:#8b5c20;--mark:39px;--name:17px}
 .topbar .diceMark{background:transparent;box-shadow:none}
 .welcome .brand,.adminScene .brand{--mark:57px;--name:23px}
@@ -46,12 +47,12 @@ body>main:first-child + #siteFooter{margin-top:auto}
  .nightBar .brandName{display:none}
 }
 @media(max-width:480px){
- .topbar .brand{--mark:32px;--name:14px}
+ .topbar .brand{--mark:30px;--name:13px;gap:4px}
  .svWord img{width:140px}
  #logo{--mark:32px;--name:14px;gap:6px}
 }
 @media(max-width:359px){
- .topbar .brand{--mark:27px;--name:12px}
+ .topbar .brand{--mark:24px;--name:11px}
  .topbar .mobile{width:28px}
  .guestTools{gap:6px}
  .guestTools .primary{padding-inline:8px}

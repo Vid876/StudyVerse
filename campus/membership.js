@@ -43,7 +43,7 @@ function showEntryLimit(){
   const back=route==='solo'?'games':'rooms'
   history.replaceState(null,'','#'+back)
   render()
-  popup('Continue with Step By Step Study Plus',`<div class="trialDialog">
+  popup('Continue with StepByStepStudy Plus',`<div class="trialDialog">
     <div class="trialBadge">${icon('check',18)} ${freeEntries} of ${freeEntries} free entries used</div>
     <p>You've used all ${freeEntries} free entries. You need an active Plus pass to start another game or join a study room.</p>
     <div class="row wrap">${btn('go:plans','View Plus plans '+icon('arrow',17),'primary')}${btn('close','Keep browsing','soft')}</div></div>`)
@@ -51,7 +51,7 @@ function showEntryLimit(){
 function passBanner(){
   const active=hasPlus()
   return `<section class="plusBand"><div class="passSymbol">${icon('star',24)}</div>
-    <div><h3>${active?'Step By Step Study Plus · Active':trialLabel()}</h3>
+    <div><h3>${active?'StepByStepStudy Plus · Active':trialLabel()}</h3>
       <p>${active?'Practise ten questions and review your last seven days.':'Use your free entries for solo games or study rooms. Continue with Plus after your tenth entry.'}</p></div>
     <div class="row wrap">${btn('go:practice',active?'Start practice':'Free maths check',active?'primary':'soft')}${btn('go:plans',active?'My pass':'View Plus',active?'soft':'primary')}</div></section>`
 }
@@ -89,7 +89,7 @@ function priceCards(state){
   }).join('')
   const orders=history.map(item=>`<div class="pastOrder"><div><b>${passTerm(item,plans)} · ${passCost(item.amount)}</b><p>${esc(item.id)} · ${passDate(item.created)}</p></div>
     <b>${item.state==='refunded'?'Refund recorded':item.state==='declined'?'Not verified · contact support':item.expires>Date.now()?'Active until '+passDate(item.expires):'Ended '+passDate(item.expires)}</b></div>`).join('')
-  return `<div class="row wrap"><h1>Step By Step Study Plus</h1>${account?passButton('refresh',icon('calendar',16)+'Refresh status','soft'):''}</div>
+  return `<div class="row wrap"><h1>StepByStepStudy Plus</h1>${account?passButton('refresh',icon('calendar',16)+'Refresh status','soft'):''}</div>
     <p class="sub">One payment for the full period. No automatic renewals.</p>
     ${order?checkoutCard(order,state.payee,plans):''}
     ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>${order?'Existing access':'Plus is active'}</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.${order?' Your new pass will extend this period once payment is verified.':''}</p></div>${btn('go:games','Play games','primary')}</div>`:
@@ -216,7 +216,7 @@ function membershipView(view){
       go('signup')
       return
     }
-    popup('Step By Step Study Plus · '+passTerm(plan),`<form method="post" id="passConsent" class="stack">
+    popup('StepByStepStudy Plus · '+passTerm(plan),`<form method="post" id="passConsent" class="stack">
       <p>Pay <b>${passCost(plan.amount)}</b> once by UPI for <b>${passTerm(plan)}</b>. Access starts after manual verification. No auto-renewal.</p>
       <p>${rewardLabel(plan)} · ${plan.allBooks?'Read every guide.':'Read selected guides.'} Spend book points before your pass ends to keep titles on your account.</p>
       <p>Under 18? Ask a parent or guardian to review this order and handle payment.</p>

@@ -51,6 +51,69 @@ test('guests can see public prices but cannot play, order or read private data',
   }
   assert.equal((await visitor('me')).profile,null)
 })
+test('public lessons have complete accessible HTML, unique URLs and matching structured data',async()=>{
+  const lessons=require('./study-posts')
+  const origin='https://stepbystepstudy.vercel.app'
+  const get=async path=>{
+    const res=await fetch(site+path)
+    assert.equal(res.status,200,path)
+    return res.text()
+  }
+  const [blog,xml]=await Promise.all([get('/blog'),get('/sitemap.xml')])
+  const schema=page=>JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+  assert.equal(schema(blog).blogPost.length,lessons.length)
+  assert.equal(lessons.length,12)
+  assert.ok(blog.includes('href="/campus/blog.css"'))
+  assert.match(await get('/campus/blog.css'),/\.journalIntro/)
+  for(const key of ['title','slug','excerpt'])assert.equal(new Set(lessons.map(l=>l[key])).size,lessons.length)
+  for(const lesson of lessons){
+    const path='/blog/'+lesson.slug,url=origin+path
+    assert.ok(lesson.title.length<=100&&lesson.excerpt.length<=180&&lesson.body.length<=12000)
+    assert.ok(blog.includes('href="'+path+'"'))
+    assert.equal(xml.split('<loc>'+url+'</loc><lastmod>').length,2)
+    const page=await get(path)
+    const [post,crumbs]=schema(page)['@graph']
+    assert.equal(post['@type'],'BlogPosting')
+    assert.equal(crumbs.itemListElement.at(-1).item,url)
+    assert.equal(post.author.name,'StepByStepStudy')
+    assert.equal(post.headline,lesson.title)
+    assert.equal(post.description,lesson.excerpt)
+    assert.equal(post.url,url)
+    assert.ok(Date.parse(post.dateModified)>=Date.parse(post.datePublished))
+    assert.ok(page.includes('<html lang="'+(lesson.lang||'en')+'">'))
+    assert.ok(page.includes('rel="canonical" href="'+url+'"'))
+    assert.ok(page.includes('<h1>'+lesson.title+'</h1>'))
+    assert.match(page,/<details class="solution"><summary>/)
+    assert.match(page,/<h2 id="part-1">/)
+    assert.match(page,/<a class="lesson" href="\/blog\//)
+    assert.doesNotMatch(page,/noindex/i)
+  }
+  assert.equal((await fetch(site+'/blog/nonexistent-post')).status,404)
+})
+test('the first import respects earlier drafts and never resets administrator changes',async t=>{
+  const {adminPosts,publicPage}=require('./publishing')
+  const data=new DatabaseSync(':memory:')
+  t.after(()=>data.close())
+  data.exec('CREATE TABLE users(name text)')
+  const db=sqliteAdapter(data)
+  const [a,b]=require('./study-posts')
+  await db('INSERT INTO sv_posts VALUES(?,?,?,?,0,?)',[a.slug,'My draft','Draft description',a.body,Date.now()])
+  const rows=await adminPosts(db)
+  assert.equal(rows.find(p=>p.slug===a.slug).published,0)
+  const title='Retain </script> & title'
+  await db('UPDATE sv_posts SET title=? WHERE slug=?',[title,b.slug])
+  const cold=sqliteAdapter(data)
+  assert.equal((await adminPosts(cold)).find(p=>p.slug===b.slug).title,title)
+  let body
+  const render=path=>publicPage(cold,path,{setHeader(){},end(html){body=html}})
+  await render('/blog/'+b.slug)
+  assert.match(body,/Retain &lt;\/script&gt; &amp; title/)
+  assert.doesNotMatch(body,/Retain <\/script>/)
+  for(const path of ['/blog','/sitemap.xml']){
+    await render(path)
+    assert.ok(!body.includes(a.slug))
+  }
+})
 test('account registration, private owner controls, benefits, cash ledger and publication',async()=>{
   const operator=client(true),student=client(),anonymous=client()
   assert.equal((await anonymous('me')).profile,null)
@@ -68,6 +131,7 @@ test('account registration, private owner controls, benefits, cash ledger and pu
   await assert.rejects(operator('login',{id:adminID,password:'incorrect'}),/Invalid admin/)
   await operator('login',{id:adminID,password:temporary})
   const dashboard=await operator('dashboard')
+  assert.equal(dashboard.posts.filter(p=>p.published).length,12)
   assert.equal(+dashboard.total.users,2)
   assert.doesNotMatch(JSON.stringify(dashboard),/9876543210|student@example.org|private-test-only|salt|verifier/)
   await assert.rejects(anonymous('claim',{code:temporary}),/separate admin/)
@@ -195,7 +259,7 @@ test('the ten entries follow the account across sessions and never exceed the li
 })
 test('public admin login, separate cookies, expiry, sign-out and password rotation',async t=>{
   const html=await (await fetch(site+'/admin')).text()
-  assert.match(html,/Step By Step Study Admin Login/)
+  assert.match(html,/StepByStepStudy Admin Login/)
   assert.match(html,/name="password" id="officePassword" type="password"/)
   assert.doesNotMatch(html,/student@example|sv_profiles|Operator|activation code/)
   assert.match(await (await fetch(site+'/sitemap.xml')).text(),/app\/admin<\/loc>/)

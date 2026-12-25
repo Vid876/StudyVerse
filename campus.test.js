@@ -169,8 +169,8 @@ test('the public campus and student sign-in screens share a readable brand and t
   const {view,context}=await campusBrowser()
   for(const route of ['home','campus','rooms','games','books','tutor','plans','login','signup','forgot']){
     const html=view(route)
-    assert.match(context.document.title,/Step By Step Study/,route)
-    assert.match(html,/aria-label="Step By Step Study home"/,route)
+    assert.match(context.document.title,/StepByStepStudy/,route)
+    assert.match(html,/aria-label="StepByStepStudy home"/,route)
     assert.match(html,/src="\/campus\/StepByStepStudy-transparent\.png"/,route)
     assert.doesNotMatch(html,/StudyVerse/i,route)
   }
@@ -333,8 +333,8 @@ test('footer opens mobile groups independently and restores all links on wide sc
     setAttribute(key,value){this[key]=value},getAttribute(key){return this[key]}
   })}
   vm.runInNewContext(read('campus/brand.js'),{document,window:{matchMedia:()=>media}})
-  assert.match(footer.innerHTML,/StepByStepStudy-transparent\.png"[^>]*alt="Step By Step Study"/)
-  assert.match(footer.innerHTML,/Step By Step Study\. All rights reserved\./)
+  assert.match(footer.innerHTML,/StepByStepStudy-transparent\.png"[^>]*alt="StepByStepStudy"/)
+  assert.match(footer.innerHTML,/StepByStepStudy\. All rights reserved\./)
   const buttons=panels.map(p=>p.previousElementSibling.button)
   assert.deepEqual(buttons.map(b=>b.textContent),['Learn','Company','Contact'])
   assert.deepEqual(buttons.map(b=>b['aria-controls']),panels.map(p=>p.id))
@@ -356,7 +356,10 @@ test('search, social previews and the sitemap point to the branded production ho
   const home=read('index.html')
   const site=JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
   assert.equal(site['@type'],'WebSite')
-  assert.equal(site.name,'Step By Step Study')
+  assert.equal(site.name,'StepByStepStudy')
+  assert.ok(site.alternateName.includes('StepByStep Study'))
+  assert.match(home,/<a href="\/blog">StepByStepStudy blog<\/a>/)
+  assert.match(home,/<meta name="google-site-verification" content="[\w-]+">/)
   assert.equal(site.url,publicSite+'/')
   assert.equal(site.publisher.name,site.name)
   assert.equal(site.publisher.logo,publicSite+'/campus/StepByStepStudy-transparent.png')
@@ -389,10 +392,10 @@ test('the local entry serves the complete demo and keeps the classic page and pr
     else await res.body.cancel()
   }
   assert.match(await (await get('classic.html')).text(),/src="app.js"/)
-  assert.match(await (await get('careers')).text(),/Careers at Step By Step Study/)
+  assert.match(await (await get('careers')).text(),/Careers at StepByStepStudy/)
   for(const file of ['','admin','classic.html','blog','careers','privacy.html']){
     const page=await (await get(file)).text()
-    assert.match(page,/<title>[^<]*Step By Step Study/,file)
+    assert.match(page,/<title>[^<]*StepByStepStudy/,file)
     assert.ok(page.includes(`rel="canonical" href="${publicSite}/${file}"`),file)
     assert.match(page,/rel="icon" href="\/campus\/StepByStepStudy-transparent\.png"/,file)
     if(file==='admin')assert.doesNotMatch(page,/<footer|campus\/brand.js/)

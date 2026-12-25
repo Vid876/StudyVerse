@@ -1,7 +1,7 @@
 'use strict'
 
 const login=$('adminLogin'),entry=$('entry'),errorBox=$('adminError'),submitButton=$('officeSubmit')
-const logo=()=>btn('go:home',brandMark(),'brand','Step By Step Study home')
+const logo=()=>btn('go:home',brandMark(),'brand','StepByStepStudy home')
 let account,closeOffice,timeout,expires=0
 Object.assign(lines,{
   officeUser:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2',
@@ -32,7 +32,7 @@ function lockOffice(message=''){
   app.replaceChildren()
   entry.hidden=false
   $('adminLogin').parentElement.id='content'
-  document.title='Step By Step Study Admin Login | Campus Dashboard'
+  document.title='StepByStepStudy Admin Login | Campus Dashboard'
   login.reset()
   reveal(false)
   errorBox.textContent=message
@@ -55,7 +55,7 @@ function openOffice(session){
   entry.hidden=true
   login.parentElement.removeAttribute('id')
   app.hidden=false
-  document.title='Step By Step Study | Admin dashboard'
+  document.title='StepByStepStudy | Admin dashboard'
   app.innerHTML='<main class="centered"><p id="loadError" role="status">Opening your dashboard…</p><button id="retryAdmin" class="soft" hidden>Retry</button><button data-action="signOut" class="soft">Sign out</button></main>'
   $('retryAdmin').onclick=()=>location.reload()
   account={actor:session.actor}

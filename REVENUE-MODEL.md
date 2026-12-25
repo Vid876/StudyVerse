@@ -1,4 +1,4 @@
-# Step By Step Study की कमाई का पहला मॉडल
+# StepByStepStudy की कमाई का पहला मॉडल
 
 लॉगिन के बाद पहले दस गेम या रूम में एंट्री मुफ़्त है। ग्यारहवीं बार खेलने के लिए Plus चाहिए। इसमें दस सवालों का अभ्यास, सात दिन की skill report और पिछली गलतियों के हल मिलते हैं। चुनी हुई study guides भी pass के दौरान बिना points खर्च किए खुलती हैं।
 
@@ -41,9 +41,9 @@ flowchart TD
 
 ## आपके खाते में रकम और dashboard में उसकी गिनती
 
-1. परिवार [Step By Step Study Plus](https://stepbystepstudy.vercel.app/#plans) पर pass चुने। 18 साल से कम उम्र के विद्यार्थी अपने parent या guardian से payment करवाएँ।
+1. परिवार [StepByStepStudy Plus](https://stepbystepstudy.vercel.app/#plans) पर pass चुने। 18 साल से कम उम्र के विद्यार्थी अपने parent या guardian से payment करवाएँ।
 2. QR या Open UPI app से परिवार भुगतान शुरू करे। ऐप न खुले तो Copy UPI ID उपलब्ध है। परिवार UPI ऐप में payee और रकम मिलाए। गलत नाम या रकम दिखे तो भुगतान रोकें।
-3. बैंक से जुड़े UPI ऐप में transfer पूरा होता है। Step By Step Study में सिर्फ 12 अंकों का UTR जमा करें। Pending order या UTR जमा होने से revenue नहीं जुड़ता।
+3. बैंक से जुड़े UPI ऐप में transfer पूरा होता है। StepByStepStudy में सिर्फ 12 अंकों का UTR जमा करें। Pending order या UTR जमा होने से revenue नहीं जुड़ता।
 4. [Admin](https://stepbystepstudy.vercel.app/admin) खोलें। **Subscriptions → Review** चुनें। अपने receiving account में credit की तारीख, रकम और UTR जाँचें। Order note उपलब्ध हो तो उसे भी मिलाएँ। Screenshot पर अकेले भरोसा न करें। सही credit मिलने पर बैंक का UTR और रकम दर्ज करें और **Record receipt & activate** दबाएँ।
 5. UTR गलत है तो **Request correction** चुनें। दोबारा पैसा न मँगाएँ। भुगतान नहीं आया हो और जाँच हो चुकी हो तो **Decline unpaid order** चुनें। एक receipt दोबारा स्वीकार नहीं होगी।
 6. **Revenue** में verified payments, active paid passes, चारों plans की बिक्री और refunds मिलेंगे। **Record other income** में Plus की रकम दोबारा न डालें। **Record refund** तभी चुनें जब आपने बैंक या UPI के जरिए पूरी रकम वापस कर दी हो। यह विकल्प refund का हिसाब दर्ज करता है और उस pass का access बंद करता है।

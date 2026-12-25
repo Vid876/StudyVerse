@@ -12,7 +12,7 @@ let profile=initialProfile()
 learners[3]=profile.name
 const fullName=()=>esc(account?.full||profile.name)
 const avatar=i=>`<span class="avatar av${i}">${student(i)}</span>`
-const logo=()=>btn('go:home',brandMark(),'brand','Step By Step Study home')
+const logo=()=>btn('go:home',brandMark(),'brand','StepByStepStudy home')
 let cleanup=()=>{},route='home',dailyTab=0
 function save(){
   try{localStorage.setItem(localKey,JSON.stringify(profile))}catch{toast('This browser can only keep progress until you close the page.')}
@@ -36,12 +36,12 @@ function go(key){
 }
 function demo(){return '<span class="demo">Local demo</span>'}
 function shell(body){
-  const side=`<aside id="sidebar">${logo()}<nav aria-label="Step By Step Study">${navigation().map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
+  const side=`<aside id="sidebar">${logo()}<nav aria-label="StepByStepStudy">${navigation().map(([id,name,glyph],i)=>`${i===9?'<hr>':''}${btn('go:'+id,icon(glyph)+name,route===id?'active':'','',route===id?'aria-current="page"':'')}`).join('')}</nav>
     ${account?btn('go:progress',`${avatar(3)}<span><b>${esc(profile.name)}</b><small>Level ${level()} · ${profile.points.toLocaleString()} pts</small></span>`,'sideUser'):''}</aside>`
   const tools=account?btn('alerts',icon('bell',22),'square bell','Notifications')+btn('go:progress',avatar(3)+`<b>${esc(profile.name)}</b>`+icon('down',16),'userBtn','View profile'):
     '<a href="#login">Sign in</a><a href="#signup" class="primary">Sign up</a>'
   const bar=`<div class="topbar">${btn('menu',icon('menu'),'square mobile','Open navigation')}${logo()}
-  <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search Step By Step Study"><div id="results" hidden></div></form>
+  <form id="searchForm">${icon('search',19)}<input type="search" id="search" placeholder="Search for topics, exams, or subjects..." autocomplete="off" aria-label="Search StepByStepStudy"><div id="results" hidden></div></form>
   <div class="tools${account?'':' guestTools'}">${tools}</div></div>`
   app.innerHTML=side+btn('menu','','scrim','Close navigation')+`<div class="mainCol">${bar}<main tabindex="-1" id="content">${account?.notice?`<p class="announcement">${esc(account.notice)}</p>`:''}${body}</main></div>`
 }
@@ -62,12 +62,12 @@ const subjectList=[['Mathematics',1,1],['Physics',2,2],['Chemistry',2,7],['Biolo
 const exams=[['JEE',2,2],['NEET',3,3],['UPSC',4,4],['SSC',4,11],['Railway',4,10],['Banking',4,11]]
 function home(){
   const chips=(list)=>list.map(([label,h,t],i)=>btn(`go:room-${h}-${t}`,label,'chip chip'+i)).join('')
-  const greeting=account?`Hello, ${esc(profile.name)}!`:'Your virtual campus'
+  const greeting=account?`Hello, ${esc(profile.name)}!`:'StepByStepStudy'
   return `<div class="heroRow">
     <section class="hero"><div>
       <span class="eyebrow"><span>${greeting}</span></span>
       <h1>Learn together.<br>Grow <em>step by step.</em></h1>
-      <p>${account?'Pick up a quiz, join a room or check your rewards.':'Join study rooms, play quizzes and practise with friends.'}</p>
+      <p>${account?'Pick up a quiz, join a room or check your rewards.':'Join online study rooms and play maths and coding quizzes with friends.'}</p>
       ${btn('go:campus','Explore Campus'+icon('arrow',18),'primary')}
     </div></section>
     ${account?`<section class="scoreBox"><div class="stat">${art('gold',48)}<span><small>Total Points</small><strong>${profile.points.toLocaleString()}</strong></span></div>${levelBar()}${btn('go:rewards','View Rewards '+icon('arrow',16),'soft')}</section>`:
@@ -104,7 +104,7 @@ function settingsPage(){
   <label class="check"><input name="motion" type="checkbox" ${profile.motion?'checked':''}> Animate campus and classmates</label>
   <button class="primary">Save changes</button></form></section>
   <section class="panel simple"><h2>Account</h2><p>${esc(account.email||'Complete your profile above.')} · ${account.benefits.length?'Book plan active until '+new Date(account.premium).toLocaleDateString():'Free plan'}</p><p>Practice points stay on this device. Your avatar settings and book plan follow your account.</p><div class="row wrap">${btn('signOut','Sign out','leave')}</div>
-  <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open Step By Step Study Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
+  <div class="row wrap">${btn('go:plans','My orders & plans','soft')}<a href="classic.html">Open StepByStepStudy Classic for accounts and teams</a>${btn('resetDemo','Reset demo profile','soft')}</div></section>`
 }
 function search(q){
   const items=[...navigation(),...subjectList.map(([name,h,t])=>[`room-${h}-${t}`,name,'book']),...exams.map(([n,h,t])=>[`room-${h}-${t}`,n,'school']),...halls.map((h,i)=>[`room-${i}-${h[5][0]}`,h[0],h[3]]),...books.map(([name],i)=>['books',name,'book']),['room-0-0','Java Programming','rover'],['room-1-9','Trigonometry','school']]
@@ -130,7 +130,7 @@ async function render(resuming=false){
   if(!account)sessionStorage.removeItem('studyReturn')
   if(!account&&!publicPages.includes(route))route='home'
   const views={home,plans:plansPage,practice:practicePage,rooms:roomsPage,settings:settingsPage,campus:campusPage,games:gamesPage,tutor:tutorPage,progress:progressPage,books:booksPage,rewards:booksPage,leaders:leaderPage,friends:friendsPage}
-  document.title=!account&&route==='home'?'Step By Step Study | Live study rooms, maths quizzes and coding practice':`Step By Step Study • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
+  document.title=!account&&route==='home'?'StepByStepStudy | Online Study Rooms and Maths Quizzes':`StepByStepStudy • ${menu.find(m=>m[0]===route)?.[1]||'Study session'}`
   const validRoom=Array.isArray(halls[a])&&halls[a][5].includes(+b)
   const validSolo=/^[0-4]$/.test(a)||(a==='5'&&Array.isArray(topics[b]))
   if((route==='room'&&validRoom)||(route==='solo'&&validSolo)){

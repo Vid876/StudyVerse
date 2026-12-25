@@ -50,7 +50,7 @@ const mini={
   eco:`<path fill="#ffdf94" d="M10 28 31 9l21 19v26H10z"/><path d="M5 31 31 8l26 23" stroke="#ff824e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path fill="#774941" d="M19 36h13v18H19z"/><path fill="#32ae65" d="M38 57Q24 33 62 29q2 30-24 28"/><path stroke="#b4f572" stroke-width="3" d="m34 59 19-20"/>`
 }
 function brandMark(){
-  return '<span class="diceMark"><img src="/campus/StepByStepStudy-transparent.png" alt="" width="1536" height="1024"></span><span class="brandName">Step By Step <span>Study</span></span>'
+  return '<span class="diceMark"><img src="/campus/StepByStepStudy-transparent.png" alt="" width="1536" height="1024"></span><span class="brandName">StepByStep<span>Study</span></span>'
 }
 function art(id,size=36){
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 64 64">${mini[id]}</svg>`

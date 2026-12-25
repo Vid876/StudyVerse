@@ -1,30 +1,163 @@
 'use strict'
+const lessons=require('./study-posts')
 const home='https://stepbystepstudy.vercel.app'
+const brand='StepByStepStudy'
+const publisher={'@type':'Organization','@id':home+'/#organization',name:brand,url:home+'/',logo:home+'/campus/StepByStepStudy-transparent.png'}
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const json=data=>JSON.stringify(data).replaceAll('<','\\u003c')
+const guide=new Map(lessons.map((p,i)=>[p.slug,{...p,position:i}]))
+const icons={room:'4×',fractions:'½',percent:'%',equation:'x',triangle:'△',speed:'v',cell:'◎',series:'…',python:'[ ]',java:'{ }',english:'Aa',clock:'◷'}
+const dateISO=ms=>ms?new Date(+ms).toISOString():undefined
+const seedKey='blog_lessons_v1'
+const ready=new WeakMap()
+
+// A single, parameterised batch for both SQLite and Postgres. An admin's original
+// article, edits and drafts always win, even on a cold start or a new deployment.
+async function importPosts(db){
+  const [stamp]=await db('SELECT value FROM sv_control WHERE setting=?',[seedKey])
+  if(stamp?.value)return +stamp.value
+  const now=Date.now()
+  const placeholders=lessons.map(()=>'(?,?,?,?,1,?)').join(',')
+  await db('INSERT INTO sv_posts(slug,title,excerpt,body,published,updated) VALUES '+placeholders+
+    ' ON CONFLICT(slug) DO NOTHING',lessons.flatMap(p=>[p.slug,p.title,p.excerpt,p.body,now]))
+  await db('INSERT INTO sv_control(setting,value) VALUES(?,?) ON CONFLICT(setting) DO NOTHING',[seedKey,String(now)])
+  return now
+}
+function ensurePosts(db){
+  if(!ready.has(db))ready.set(db,importPosts(db).catch(e=>{ready.delete(db);throw e}))
+  return ready.get(db)
+}
+async function adminPosts(db){
+  await ensurePosts(db)
+  return db('SELECT slug,title,excerpt,published,updated FROM sv_posts ORDER BY updated DESC,slug LIMIT 100')
+}
+const details=p=>guide.get(p.slug)||{category:'Study skills',action:'rooms',link:'Explore study rooms',position:-1}
+const language=p=>/[\u0900-\u097f]/.test(p.title)?'hi':'en'
+const postUrl=p=>'/blog/'+p.slug
+function siteMap(posts){
+  const paths=['/','/admin','/careers','/privacy.html','/blog'].map(url=>({url}))
+  for(const post of posts)paths.push({url:postUrl(post),updated:post.updated})
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
+    paths.map(({url,updated})=>`  <url><loc>${home+escape(url)}</loc>${updated?'<lastmod>'+dateISO(updated)+'</lastmod>':''}</url>`).join('\n')+'\n</urlset>'
+}
+
+// All text, including admin input and example code, is escaped before markup.
+function format(body,hi){
+  const headings=[]
+  const html=body.replaceAll('\r\n','\n').split(/\n[ \t]*\n+/).map(block=>{
+    if(block.startsWith('## ')){
+      const label=escape(block.slice(3)),id='part-'+(headings.length+1)
+      headings.push(`<a href="#${id}">${label}</a>`)
+      return `<h2 id="${id}">${label}</h2>`
+    }
+    const lines=block.split('\n')
+    if(block.startsWith('? ')&&lines.length>1){
+      return `<details class="solution"><summary>${escape(lines.shift().slice(2))}<span aria-hidden="true">+</span></summary>
+      <p><strong>${hi?'उत्तर':'Answer'}</strong> ${escape(lines.join('\n')).replaceAll('\n','<br>')}</p></details>`
+    }
+    if(lines.every(l=>l.startsWith('- ')))return '<ul>'+lines.map(l=>'<li>'+escape(l.slice(2))+'</li>').join('')+'</ul>'
+    if(block.startsWith('    '))return '<pre><code>'+escape(block.replace(/^    /gm,''))+'</code></pre>'
+    return '<p>'+escape(block).replaceAll('\n','<br>')+'</p>'
+  }).join('\n')
+  return {html,headings}
+}
+function card(p){
+  const meta=details(p),lang=language(p)
+  return `<a class="lesson" href="${postUrl(p)}">
+    <div class="lessonLabel" lang="en"><span class="symbolMark ${meta.mark||''}" aria-hidden="true">${icons[meta.mark]||'✎'}</span>${meta.category}
+      <small lang="${lang}">${lang==='hi'?'हिंदी':'English'}</small></div>
+    <h3 lang="${lang}">${escape(p.title)}</h3><p lang="${lang}">${escape(p.excerpt)}</p>
+    <span class="lessonOpen" lang="${lang}">${lang==='hi'?'लेख पढ़ें':'Read guide'} <span aria-hidden="true">↗</span></span>
+  </a>`
+}
+const sections=['Study skills','Maths','Coding','Exam prep','English']
+function directory(posts){
+  const hindi=posts.filter(p=>language(p)==='hi')
+  const groups=sections.map((label,i)=>({label,id:'topic-'+i,items:posts.filter(p=>details(p).category===label)})).filter(g=>g.items.length)
+  return `<header class="journalIntro">
+    <div><div class="journalLabel">${brand} / Study blog</div>
+      <h1>Study guides &amp;<br><em>solved questions</em></h1>
+      <p>Pick a topic, try a question and open the answer to see each step. Read without signing in.${hindi.length?' <a lang="hi" href="#hindi">हिंदी में पढ़ें</a>':''}</p>
+    </div>
+    <div class="bookArt" aria-hidden="true"><span>π</span><div>∑</div><b>√x</b><i></i></div>
+  </header>
+  <nav class="journalNav" aria-label="Browse by subject">${groups.map(g=>`<a href="#${g.id}">${g.label}</a>`).join('')}</nav>
+  ${groups.map(g=>`<section class="journalGroup" id="${g.id}"><h2>${g.label}</h2><div class="lessonGrid">${g.items.map(card).join('')}</div></section>`).join('')}
+  ${hindi.length?`<section id="hindi" class="journalGroup" lang="hi"><h2>हिंदी में पढ़ें</h2><div class="hindiList">${hindi.map(p=>`<a href="${postUrl(p)}">${escape(p.title)} ↗</a>`).join('')}</div></section>`:''}
+  ${!posts.length?'<p>New articles will appear here.</p>':''}`
+}
+function article(p,posts){
+  const meta=details(p),hi=language(p)==='hi'
+  const {html,headings}=format(p.body,hi)
+  const updated=dateISO(p.updated)
+  const related=posts.filter(other=>other.slug!==p.slug).sort((a,b)=>{
+    const rank=x=>2*Number(details(x).category===meta.category)+Number(language(x)===language(p))
+    return rank(b)-rank(a)
+  }).slice(0,3)
+  return `<nav class="crumbs" aria-label="Breadcrumb" lang="en"><a href="/">Home</a> / <a href="/blog">Study blog</a> / ${meta.category}</nav>
+    <article class="reading">
+      <header><h1>${escape(p.title)}</h1><p class="standfirst">${escape(p.excerpt)}</p>
+        <p class="byline"><a href="/" rel="author">${brand}</a>${updated?` · <time datetime="${updated}">${new Date(updated).toLocaleDateString(hi?'hi-IN':'en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</time>`:''}</p>
+      </header>
+      <div class="prose">${html}</div>
+      <aside class="readingSide">
+        ${headings.length?`<nav aria-label="${hi?'इस लेख में':'On this page'}"><b>${hi?'इस लेख में':'On this page'}</b>${headings.join('')}</nav>`:''}
+        <div class="studyNext"><b>${hi?'अब अभ्यास करें':'Try it on campus'}</b>
+          <p>${hi?'खेलने के लिए साइन इन करें। नए खाते पर 10 फ्री एंट्री मिलती हैं।':'Sign in to play. New accounts get 10 free game or room entries.'}</p>
+          <a href="/#${meta.action}">${meta.link} →</a></div>
+      </aside>
+    </article>
+    ${related.length?`<section class="journalGroup"><h2>${hi?'आगे पढ़ें':'Keep reading'}</h2><div class="lessonGrid">${related.map(card).join('')}</div></section>`:''}
+    <a class="backBlog" href="/blog">← ${hi?'सभी लेख':'All study guides'}</a>`
+}
+function markup(p,posts,title,description,url,firstEdition){
+  const common={name:title,url,description,publisher,inLanguage:p?(language(p)+'-IN'):['en-IN','hi-IN'],isPartOf:{'@id':home+'/#website'}}
+  if(!p)return {'@context':'https://schema.org','@type':'Blog',...common,
+    blogPost:posts.map(item=>({'@type':'BlogPosting',headline:item.title,url:home+postUrl(item)}))}
+  const article={'@type':'BlogPosting',...common,headline:title,articleSection:details(p).category,
+    mainEntityOfPage:url,author:publisher,dateModified:dateISO(p.updated)}
+  if(guide.has(p.slug)&&p.updated>=firstEdition)article.datePublished=dateISO(firstEdition)
+  const crumbs={'@type':'BreadcrumbList',itemListElement:[['Home','/'],['Study blog','/blog'],[title,postUrl(p)]].map(([name,path],i)=>
+    ({'@type':'ListItem',position:i+1,name,item:home+path}))}
+  return {'@context':'https://schema.org','@graph':[article,crumbs]}
+}
 async function publicPage(db,path,res){
-  const list=path==='/blog'||path==='/blog/'
-  const xml=path==='/sitemap.xml'
-  const slug=path.slice(6)
+  const list=path==='/blog'||path==='/blog/',xml=path==='/sitemap.xml',slug=path.slice(6)
   res.setHeader('Content-Type',xml?'application/xml; charset=utf-8':'text/html; charset=utf-8')
   res.setHeader('Cache-Control','public, max-age=0, must-revalidate')
-  if(!list&&!xml&&!/^[a-z0-9-]{1,80}$/.test(slug))return res.writeHead(404).end('Article not found.')
-  const posts=list||xml?await db('SELECT title,slug,excerpt,updated FROM sv_posts WHERE published=1 ORDER BY updated DESC LIMIT 500'):
-    await db('SELECT * FROM sv_posts WHERE published=1 AND slug=?',[slug])
-  if(xml){
-    const paths=['/','/admin','/careers','/blog',...posts.map(p=>'/blog/'+p.slug)]
-    return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(url=>`<url><loc>${home+url}</loc></url>`).join('')}</urlset>`)
-  }
-  if(!list&&!posts.length)return res.writeHead(404).end('Article not found.')
-  const title=list?'Study blog':escape(posts[0].title)
-  const excerpt=list?'Explore study strategies for mathematics, coding and entrance exams.':escape(posts[0].excerpt)
-  const body=list?posts.map(p=>`<section class="panel simple"><h2><a href="/blog/${p.slug}">${escape(p.title)}</a></h2><p>${escape(p.excerpt)}</p></section>`).join('')||'<p>New articles will appear here.</p>':
-    `<article>${posts[0].body.split(/\n\n+/).map(s=>`<p>${escape(s).replaceAll('\n','<br>')}</p>`).join('')}</article><a href="/blog">All articles</a>`
-  const canonical=home+(list?'/blog':path)
-  res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="/campus/StepByStepStudy-transparent.png"><title>${title} | Step By Step Study</title><meta name="description" content="${excerpt}"><link rel="canonical" href="${canonical}">
-    <meta property="og:site_name" content="Step By Step Study"><meta property="og:url" content="${canonical}">
-    <meta property="og:title" content="${title} | Step By Step Study"><meta property="og:description" content="${excerpt}"><link rel="stylesheet" href="/campus/theme.css">
-    <style>main{max-width:790px;margin:auto;padding:5vw 24px;overflow-wrap:anywhere}h1{margin:34px 0 12px}article{font-size:18px;margin:36px 0}article p{margin:0 0 20px;line-height:1.8;color:var(--ink)}</style><link rel="stylesheet" href="/campus/brand.css"></head>
-    <body><main><nav class="row"><a class="svWord" style="color:var(--ink)" href="/"><img src="/campus/StepByStepStudy-transparent.png" width="192" height="128" alt="Step By Step Study"></a><a href="/#signup">Join campus</a></nav><h1>${title}</h1><p>${excerpt}</p>${body}</main><footer id="siteFooter"></footer><script src="/campus/brand.js"></script></body></html>`)
+  const missing=()=>res.writeHead(404).end('Article not found. <a href="/blog">All study guides</a>')
+  if(!list&&!xml&&(slug.length>80||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)))return missing()
+  const firstEdition=await ensurePosts(db)
+  const [posts,[p]]=await Promise.all([
+    db('SELECT title,slug,excerpt,updated FROM sv_posts WHERE published=1 ORDER BY updated DESC,slug LIMIT 500'),
+    list||xml?[]:db('SELECT * FROM sv_posts WHERE published=1 AND slug=?',[slug])
+  ])
+  posts.sort((a,b)=>b.updated-a.updated||details(a).position-details(b).position)
+  if(xml)return res.end(siteMap(posts))
+  if(!list&&!p)return missing()
+  const title=p?p.title:'Study Blog | Maths, Exam Prep and Coding'
+  const description=p?p.excerpt:'Free Hindi and English study guides with worked maths questions, JEE physics, NEET revision, SSC reasoning, Java and Python practice on StepByStepStudy.'
+  const url=home+(list?'/blog':path)
+  const pageTitle=title.includes(brand)?title:title+' | '+brand
+  res.end(`<!doctype html>
+<html lang="${p?language(p):'en'}"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escape(pageTitle)}</title><meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${url}"><link rel="icon" href="/campus/StepByStepStudy-transparent.png">
+  <meta property="og:type" content="${p?'article':'website'}">
+  <meta property="og:site_name" content="${brand}"><meta property="og:url" content="${url}">
+  <meta property="og:title" content="${escape(pageTitle)}"><meta property="og:description" content="${escape(description)}">
+  <meta property="og:image" content="${home}/campus/hero.png"><meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${json(markup(p,posts,title,description,url,firstEdition))}</script>
+  <link rel="stylesheet" href="/campus/theme.css"><link rel="stylesheet" href="/campus/brand.css"><link rel="stylesheet" href="/campus/blog.css">
+</head><body>
+<a class="skip" href="#content" lang="en">Skip to content</a>
+<header class="journalBar" lang="en"><nav aria-label="Campus">
+  <a class="brand" href="/"><span class="diceMark"><img src="/campus/StepByStepStudy-transparent.png" alt="" width="1536" height="1024"></span><span class="brandName">StepByStep<span>Study</span></span></a>
+  <a class="primary" href="/">Open campus <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main class="journal" id="content">${p?article(p,posts):directory(posts)}</main>
+<footer id="siteFooter"><a href="/">StepByStepStudy</a> · <a href="/blog">Study blog</a></footer>
+<script src="/campus/brand.js"></script></body></html>`)
 }
-module.exports={publicPage}
+module.exports={publicPage,adminPosts}

@@ -1,10 +1,10 @@
-# Step By Step Study campus demo
+# StepByStepStudy campus demo
 
-[Explore the campus online](https://stepbystepstudy.vercel.app/) or open `index.html` directly. Double-click `Start StudyVerse.cmd` to include the local PDF collection at [127.0.0.1:3210](http://127.0.0.1:3210/). If a server is already running, use that address. Step By Step Study Classic is available in Settings or at `/classic.html`.
+[Explore the campus online](https://stepbystepstudy.vercel.app/) or open `index.html` directly. Double-click `Start StudyVerse.cmd` to include the local PDF collection at [127.0.0.1:3210](http://127.0.0.1:3210/). If a server is already running, use that address. StepByStepStudy Classic is available in Settings or at `/classic.html`.
 
 ## Play online
 
-Open [Play online](https://stepbystepstudy.vercel.app/#live-0-0) and sign in with a Step By Step Study account. Use different accounts and different devices or browser profiles. Tabs of the same browser profile share a seat. Local server accounts are separate from Vercel accounts.
+Open [Play online](https://stepbystepstudy.vercel.app/#live-0-0) and sign in with a StepByStepStudy account. Use different accounts and different devices or browser profiles. Tabs of the same browser profile share a seat. Local server accounts are separate from Vercel accounts.
 
 1. The host picks a topic and creates a room. The host has seat 4. Share the code with up to three friends.
 2. Enter the code and select **Request to join**. The host accepts each player and starts the round.
