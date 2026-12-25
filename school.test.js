@@ -60,6 +60,7 @@ test('public lessons have complete accessible HTML, unique URLs and matching str
     return res.text()
   }
   const [blog,xml]=await Promise.all([get('/blog'),get('/sitemap.xml')])
+  assert.doesNotMatch(blog+xml,/[\u0900-\u097f]|-hindi|padhai-ka|hi-IN/i)
   const schema=page=>JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
   assert.equal(schema(blog).blogPost.length,lessons.length)
   assert.equal(lessons.length,12)
@@ -72,6 +73,7 @@ test('public lessons have complete accessible HTML, unique URLs and matching str
     assert.ok(blog.includes('href="'+path+'"'))
     assert.equal(xml.split('<loc>'+url+'</loc><lastmod>').length,2)
     const page=await get(path)
+    assert.doesNotMatch(page,/[\u0900-\u097f]|-hindi|padhai-ka|hi-IN/i)
     const [post,crumbs]=schema(page)['@graph']
     assert.equal(post['@type'],'BlogPosting')
     assert.equal(crumbs.itemListElement.at(-1).item,url)
@@ -80,7 +82,7 @@ test('public lessons have complete accessible HTML, unique URLs and matching str
     assert.equal(post.description,lesson.excerpt)
     assert.equal(post.url,url)
     assert.ok(Date.parse(post.dateModified)>=Date.parse(post.datePublished))
-    assert.ok(page.includes('<html lang="'+(lesson.lang||'en')+'">'))
+    assert.ok(page.includes('<html lang="en">'))
     assert.ok(page.includes('rel="canonical" href="'+url+'"'))
     assert.ok(page.includes('<h1>'+lesson.title+'</h1>'))
     assert.match(page,/<details class="solution"><summary>/)
@@ -89,6 +91,30 @@ test('public lessons have complete accessible HTML, unique URLs and matching str
     assert.doesNotMatch(page,/noindex/i)
   }
   assert.equal((await fetch(site+'/blog/nonexistent-post')).status,404)
+})
+test('English migration preserves edits and redirects replaced links only to published lessons',async t=>{
+  const {publicPage,adminPosts}=require('./publishing')
+  const data=new DatabaseSync(':memory:')
+  t.after(()=>data.close())
+  data.exec('CREATE TABLE users(name text)')
+  const db=sqliteAdapter(data)
+  await db("INSERT INTO sv_control VALUES('blog_lessons_v1','1234')")
+  const before='class-6-fractions-addition-hindi',after='class-6-adding-fractions-unlike-denominators'
+  for(const [slug,time] of [[before,1234],['class-7-percentage-questions-hindi',1235]]){
+    await db('INSERT INTO sv_posts VALUES(?,?,?,?,1,?)',[slug,'Earlier title','Earlier description','Earlier article',time])
+  }
+  const rows=await adminPosts(db)
+  assert.equal(rows.length,2)
+  assert.ok(rows.some(r=>r.slug===after&&r.title.includes('fractions')))
+  assert.ok(rows.some(r=>r.title==='Earlier title'&&r.updated===1235))
+  let code,destination
+  const render=()=>publicPage(db,'/blog/'+before,{setHeader(){},writeHead(status,headers){code=status;destination=headers?.Location;return this},end(){}})
+  await render()
+  assert.equal(code,301)
+  assert.equal(destination,'/blog/'+after)
+  await db('UPDATE sv_posts SET published=0 WHERE slug=?',[after])
+  await render()
+  assert.equal(code,404)
 })
 test('the first import respects earlier drafts and never resets administrator changes',async t=>{
   const {adminPosts,publicPage}=require('./publishing')

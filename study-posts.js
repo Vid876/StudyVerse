@@ -34,44 +34,45 @@ Subtract 5 from both sides to get 3x = 11. Divide by 3 to get 11/3. A fraction i
 Before you leave, each player writes one question to bring back next time. A good one for Kabir is “How can I check my answer without solving the equation twice?”`
   },
   {
-    slug:"class-6-fractions-addition-hindi",
+    slug:"class-6-adding-fractions-unlike-denominators",
     category:"Maths",
     mark:"fractions",
     action:"practice",
-    link:"गणित का अभ्यास करें",
-    lang:"hi",
-    title:"कक्षा 6 की गणित में अलग हर वाली भिन्नें कैसे जोड़ें?",
-    excerpt:"कागज़ की एक पट्टी से समझिए कि 1/2 और 1/3 मिलकर 5/6 क्यों होते हैं। तीन सवाल खुद हल कीजिए और हर उत्तर का तरीका देखिए।",
-    body:`मीरा ने सुबह एक बोतल का आधा पानी पिया और दोपहर में उसी बोतल की कुल क्षमता का एक तिहाई। उसके भाई ने कहा कि उसने 2/5 पानी पिया है। बिना जोड़ किए भी आप बता सकते हैं कि यह जवाब गलत है। आधी बोतल तो मीरा सुबह ही पी चुकी थी। 2/5 तो आधे से भी कम है!
+    link:"Try a maths check",
+    title:"How to add fractions with unlike denominators in Class 6",
+    excerpt:"Use a paper strip to see why 1/2 + 1/3 makes 5/6. Learn to find a common denominator, then try three fraction problems with worked answers.",
+    body:`Meera drinks half a bottle of water in the morning. In the afternoon she drinks another third of the original bottle. Her brother adds the two top numbers and the two bottom numbers. He gets 2/5. Can you tell that something went wrong without doing the addition?
 
-## कागज़ से हर का मतलब समझें
+Meera had already finished half a bottle by lunchtime. Two fifths is less than half. Drinking more water cannot make the amount she has drunk smaller.
 
-एक लंबी पट्टी बनाकर उसे छह बराबर खानों में बाँटें। पूरी पट्टी को एक बोतल मान लें। पहले तीन खाने नीले रंग से भरें। ये 3/6 यानी आधी बोतल हैं।
+## Turn the bottle into a strip of paper
 
-अब सोचें कि छह खानों को तीन बराबर हिस्सों में बाँटने पर हर हिस्से में कितने खाने आएँगे। दो। नीले खानों के बाद दो खाने हरे कर दें। हरा हिस्सा 2/6 यानी एक तिहाई बोतल है। पाँच खाने भरे और एक खाली है।
+Draw a long rectangle and divide it into six equal boxes. Let the whole strip stand for one full bottle. Colour the first three boxes blue. You just marked half of the bottle, because three of the six boxes make one half.
 
-## कॉपी में हल कैसे लिखें
+Now divide the six boxes into three equal groups. How many boxes belong to each group? Two. Colour two more boxes green for the water Meera drank in the afternoon. You should see three blue boxes, two green boxes and one empty box.
 
-2 और 3 दोनों की पहाड़ियाँ लिखें। 2, 4, 6 और 3, 6 में पहली साझा संख्या 6 है। इसे लघुत्तम समापवर्त्य या LCM कहते हैं।
+## Write what the colours show
 
-- 1/2 के अंश और हर को 3 से गुणा करने पर 3/6 मिला।
-- 1/3 के अंश और हर को 2 से गुणा करने पर 2/6 मिला।
-- अब हर टुकड़े का आकार एक जैसा है। इसलिए 3/6 + 2/6 = 5/6।
+The denominator tells you the size of each piece. To add halves and thirds, choose a piece size that fits both. Count in twos and then in threes. The first number in both lists is 6. This is the least common multiple of 2 and 3.
 
-हर 6 ही रहेगा, क्योंकि पानी गिनने के लिए हम अभी भी बोतल के छठे हिस्से का इस्तेमाल कर रहे हैं।
+- Multiply the top and bottom of 1/2 by 3 to get 3/6.
+- Multiply the top and bottom of 1/3 by 2 to get 2/6.
+- Count the pieces of the same size. 3/6 + 2/6 = 5/6.
 
-## तीन सवाल अपने आप हल करें
+The denominator stays 6 because every coloured box still measures one sixth of the bottle. Only the number of coloured boxes changed.
 
-? मीरा की बोतल में कितना पानी बचा?
-पूरी बोतल 6/6 थी। 6/6 − 5/6 = 1/6 बचा। पट्टी का खाली खाना भी यही बताता है।
+## Try three questions
 
-? 1/4 और 3/8 का जोड़ क्या है?
-1/4 को 2/8 लिखें। अब 2/8 + 3/8 = 5/8। यहाँ 8 दोनों हरों का साझा गुणज है।
+? How much water is left in the bottle?
+A full bottle is 6/6. Subtract 5/6 to get 1/6. The empty box on the strip shows the same result.
 
-? 2/3 मीटर और 5/6 मीटर के दो रिबन जोड़ें तो कुल लंबाई कितनी है?
-2/3 = 4/6। जोड़ने पर 9/6 मिलता है। इसे 3 से काटने पर 3/2 यानी डेढ़ मीटर मिलता है।
+? What is 1/4 + 3/8?
+One quarter is two eighths. Add 2/8 and 3/8 to get 5/8. You can use 8 directly because it is a multiple of 4.
 
-अगली बार जोड़ शुरू करने से पहले बस इतना अनुमान लगाएँ कि उत्तर आधे से छोटा होगा, आधे और एक के बीच होगा, या एक से बड़ा होगा। अंत में अपने उत्तर से इसे मिलाएँ।`
+? How long are two ribbons measuring 2/3 m and 5/6 m laid end to end?
+Write 2/3 as 4/6. The sum is 9/6 m. Divide both numbers by 3 to get 3/2 m, or one and a half metres.
+
+Before your next sum, predict whether the result will be below half, between half and one, or above one. Compare your prediction with the final answer.`
   },
   {
     slug:"python-list-indexing-practice-questions",
@@ -119,44 +120,43 @@ The list becomes [12, 8, 15, 9, 20]. Now scores[-1] is 20, scores[3] is still 9 
 A teammate asks for the total of the most recent two rounds. Try sum(scores[-2:]). With the original list it gives 24. After the extra round it gives 29. Test your expression on a one-item list too. Should your program report the single score or ask for another round? Decide that rule before adding a length check.`
   },
   {
-    slug:"class-7-percentage-questions-hindi",
+    slug:"class-7-percentage-word-problems",
     category:"Maths",
     mark:"percent",
     action:"practice",
-    link:"गणित का अभ्यास करें",
-    lang:"hi",
-    title:"प्रतिशत कैसे निकालें? कक्षा 7 के पाँच सवाल हल सहित",
-    excerpt:"टेस्ट के अंक, छूट और बढ़ी हुई कीमत से प्रतिशत निकालना सीखें। समझें कि 20% बढ़ने के बाद 20% घटने पर रकम बदल क्यों जाती है।",
-    body:`सना के गणित में 32 और विज्ञान में 36 अंक आए। क्या विज्ञान में उसका प्रदर्शन बेहतर रहा? यह जानने के लिए एक जानकारी और चाहिए। गणित का पेपर 40 अंकों का था और विज्ञान का 50 का। अब दोनों को 100 के पैमाने पर रखकर देखें।
+    link:"Try a maths check",
+    title:"How to calculate percentages in Class 7 with five word problems",
+    excerpt:"Compare marks, work out a discount and reverse a price change. Five percentage problems show how to decide which number represents 100%.",
+    body:`Sana scored 32 in maths and 36 in science. Which result is better? You need one more piece of information for each subject. The maths paper was marked out of 40 and the science paper out of 50. A percentage puts both results on the same scale.
 
-## 1. अंकों को प्रतिशत में बदलना
+## 1. Convert marks into a percentage
 
-प्रतिशत का अर्थ है हर सौ में कितना। जितना मिला उसे कुल से भाग दें और फिर 100 से गुणा करें।
+A percentage means a number out of 100. Divide the part by the whole and multiply by 100.
 
-- गणित में 32 ÷ 40 × 100 = 80%।
-- विज्ञान में 36 ÷ 50 × 100 = 72%।
+- Maths gives 32 ÷ 40 × 100 = 80%.
+- Science gives 36 ÷ 50 × 100 = 72%.
 
-गणित में अंक कम दिख रहे थे, लेकिन कुल अंकों में सना का हिस्सा बड़ा था। दोनों प्रतिशतों का अंतर 8 प्रतिशत अंक है।
+Sana scored fewer marks in maths but earned a larger share of the available marks. The difference is eight percentage points. You can also check the science result by doubling the numerator and denominator of 36/50.
 
-## 2. ₹240 की किताब पर 15% की छूट
+## 2. Find the price of a ₹240 book after a 15% discount
 
-240 का 10% निकालने के लिए 10 से भाग दें। ₹24 मिले। इसका आधा ₹12 है, यानी 5%। दोनों मिलाकर ₹36 की छूट हुई। दुकान पर ₹240 − ₹36 = ₹204 देने होंगे।
+Start with 10% of 240, which is 24. Half of that is 12, so you have found 5% too. Add the two amounts to get a discount of ₹36. Subtract ₹36 from ₹240 and the book costs ₹204.
 
-उत्तर लिखने से पहले सवाल दोबारा पढ़ें। उसने छूट पूछी थी या छूट के बाद की कीमत? इसी उदाहरण में दोनों के जवाब अलग हैं।
+Read the last line of the question before writing your answer. A question asking how much you save needs ₹36. A question asking how much you pay needs ₹204.
 
-## 3. कीमत पहले बढ़ी और फिर घटी
+## 3. A price rises by 20% and falls by 20%
 
-एक बैग की कीमत ₹500 थी। 20% बढ़ने पर ₹100 जुड़ गए। अब दुकानदार इसी नई कीमत पर 20% की छूट देता है। इस बार 20% निकालने के लिए ₹600 लेंगे। छूट ₹120 होगी और बैग ₹480 का मिलेगा।
+A bag starts at ₹500. The first change adds ₹100, taking the price to ₹600. The shop then offers a 20% discount on the new price. This time 20% is ₹120. The final price is ₹480.
 
-पहली बार 100% का मतलब ₹500 था और दूसरी बार ₹600। अपनी कॉपी में हर बदलाव से पहले वह रकम घेर लें जिसे आप 100% मान रहे हैं।
+Circle the amount that represents 100% before each calculation. The first circle goes around ₹500 and the second around ₹600. That change explains why the two percentages do not cancel.
 
-## 4 और 5 अपने आप करें
+## Solve the last two problems
 
-? एक कक्षा में 40 विद्यार्थी हैं। आज 34 आए। कितने प्रतिशत अनुपस्थित हैं?
-अनुपस्थित विद्यार्थी 40 − 34 = 6 हैं। 6 ÷ 40 × 100 = 15%। अगर आपको 85% मिला तो आपने उपस्थित विद्यार्थियों का प्रतिशत निकाला है।
+? 4. There are 40 students in a class and 34 are present. What percentage are absent?
+Six are absent. Divide 6 by 40 and multiply by 100 to get 15%. An answer of 85% gives the percentage present.
 
-? छूट के बाद ₹360 देने पड़े। छूट 10% थी। पुरानी कीमत क्या थी?
-₹360 पुरानी कीमत का 90% है। 1% के लिए 360 को 90 से भाग दें। ₹4 मिले। पूरी कीमत 4 × 100 = ₹400 थी। ₹400 से ₹40 घटाकर उत्तर की जाँच करें।`
+? 5. A shop charges ₹360 after a 10% discount. What was the original price?
+The ₹360 represents 90% of the original amount. Divide by 90 to find 1%, which is ₹4. Multiply by 100 to get ₹400. Check by taking ₹40 off ₹400.`
   },
   {
     slug:"class-8-linear-equations-word-problems",
@@ -269,38 +269,39 @@ The total path is 400 m and the time is 100 s, giving a speed of 4 m/s. The disp
 On a timed attempt, underline whether the question asks for distance or displacement. Write the units next to each time before adding them.`
   },
   {
-    slug:"neet-biology-revision-plan-hindi",
+    slug:"neet-biology-cell-revision-plan",
     category:"Exam prep",
     mark:"cell",
     action:"rooms",
-    link:"बायोलॉजी रूम देखें",
-    lang:"hi",
-    title:"NEET बायोलॉजी का रिवीजन कैसे करें? कोशिका के लिए 7 दिन का प्लान",
-    excerpt:"एक खाली चित्र, अपनी किताब और गलतियों की कॉपी से कोशिका का अध्याय दोहराएँ। हर दिन के लिए छोटा काम और आखिरी दिन खुद को जाँचने का तरीका।",
-    body:`किताब में कोशिका का चित्र देखते ही हर नाम याद आता है, लेकिन खाली पन्ने पर शुरुआत कहाँ से करें? इस हफ्ते के लिए एक ही लक्ष्य रखें। आप बिना किताब खोले एक सामान्य जंतु कोशिका का चित्र बना सकें और उसमें दिखाए गए पाँच हिस्सों का काम अपने शब्दों में बता सकें।
+    link:"Browse biology rooms",
+    title:"A 7-day NEET biology revision plan for the cell chapter",
+    excerpt:"Practise cell diagrams, recall organelle functions and find gaps in your answers. Use one blank page and five question cards to plan a week of biology revision.",
+    body:`You recognise every label in the cell diagram in your book. Close the book and the first arrow is suddenly hard to place. This week, set a concrete target. Draw a typical animal cell from memory and explain what five of its parts do. All you need is your textbook, a pencil, a second colour and five scraps of paper.
 
-## दिन 1 और 2 में अपनी शुरुआती स्थिति पता करें
+## Days 1 and 2 — establish a starting point
 
-पहले दिन 15 मिनट का समय लें। पन्ने के बीच में कोशिका बनाएँ। जिन हिस्सों के नाम याद हैं, उनके लिए तीर लगाएँ। जिस जगह नाम याद नहीं आ रहा वहाँ सवाल का निशान छोड़ दें। अब किताब का चित्र खोलें और अलग रंग से सुधार करें। पहले चित्र को मिटाएँ नहीं।
+Set aside 15 minutes on day one. Draw a cell in the middle of a blank page. Add arrows to structures you can name. Wherever you remember a shape but cannot recall its name, put a question mark beside it.
 
-दूसरे दिन अपने चित्र से पाँच नाम चुनें। एक तरफ नाम और दूसरी तरफ काम लिखकर पाँच पर्चियाँ बनाएँ। पहले नाम देखकर काम बोलें। फिर पर्चियाँ उलटकर काम से नाम पहचानें। अगर किसी दिशा में जवाब नहीं आया, पर्ची पर एक छोटा निशान लगा दें।
+Open your textbook and correct the drawing in a different colour. Keep the original marks visible. On the back, record two numbers. How many structures did you label correctly? How many functions could you describe without looking?
 
-## दिन 3 और 4 में मिलते-जुलते जवाब अलग करें
+On day two, choose five structures from the drawing. Write a name on one side of each card and a function on the other. Read the name and recall the function. Then turn the cards over, shuffle and work in reverse. Mark a corner whenever you hesitate.
 
-तीसरे दिन अपनी दो सबसे मुश्किल पर्चियाँ साथ रखें। मान लें कि आप केंद्रक और माइटोकॉन्ड्रिया में उलझ रहे हैं। अपने नोट्स से एक ऐसा संकेत ढूँढ़ें जो दोनों में फर्क बताए। उदाहरण के लिए, मानव कोशिका में अधिकांश आनुवंशिक सामग्री किस हिस्से में रहती है? फिर पूछें कि ऑक्सीजन की मदद से होने वाले श्वसन में अधिकतर ATP कहाँ बनता है?
+## Days 3 and 4 — separate similar clues
 
-? दोनों संकेत किसकी ओर इशारा करते हैं?
-पहले सवाल का उत्तर केंद्रक है और दूसरे का माइटोकॉन्ड्रिया। पहले सवाल में “अधिकांश” पर ध्यान दें। माइटोकॉन्ड्रिया में भी अपना DNA होता है।
+Pick the two marked cards that caused the most trouble. Suppose they are the nucleus and the mitochondrion. Write one question that points clearly to each.
 
-चौथे दिन एक दोस्त को अपना बिना नाम वाला चित्र दें। वह किसी हिस्से की ओर इशारा करे। आप नाम और काम दोनों बोलें। अब भूमिकाएँ बदल लें।
+? Which structure contains most of a typical human cell’s DNA? Where does most ATP production during aerobic respiration take place?
+The nucleus contains most of the DNA. Mitochondria are the main site of ATP production during aerobic respiration. The word “most” matters in the first question because mitochondria also contain DNA.
 
-## दिन 5 से 7 तक गलती का कारण जाँचें
+On day four, give a partner an unlabelled copy of your drawing. Ask them to point to a structure. Give its name and one function, then swap roles. If you are working alone, number the arrows and answer in reverse order.
 
-- दिन 5 को अपनी किताब से पाँच सवाल चुनें। हर जवाब के साथ एक पंक्ति में कारण लिखें।
-- दिन 6 को केवल गलत और अनुमान से सही हुए सवाल दोहराएँ। गलती के सामने लिखें कि आप नाम भूले, चित्र गलत पढ़ा या सवाल का कोई शब्द छोड़ दिया।
-- दिन 7 को पहले दिन वाला काम नए पन्ने पर फिर करें। दोनों चित्र साथ रखकर सही नामों और सही कामों की गिनती अलग-अलग करें।
+## Days 5 to 7 — find the cause of each mistake
 
-अगर पाँचों नाम याद थे लेकिन तीन ही काम सही बताए, अगले सत्र में उन दो कामों से शुरू करें। पूरे अध्याय को फिर से पढ़ने की जगह अब आपके पास दो साफ सवाल हैं।`
+- Day 5. Pick five questions from your textbook and write a reason beside every answer.
+- Day 6. Revisit mistakes and lucky guesses. Mark each one as a forgotten name, a misread diagram or a missed word in the question.
+- Day 7. Repeat the first drawing on a fresh page and compare both scores.
+
+If all five names are correct but only three functions are clear, take the two remaining cards into the next session. Start by explaining those functions in your own words.`
   },
   {
     slug:"ssc-reasoning-number-series-questions",
@@ -444,39 +445,38 @@ Was. News ends in s but takes a singular verb.
 Change only the subject of question 1 to “The captains” and keep the rest. The answer changes to “have”. Now change only “teams” to “team” in the original sentence. The answer stays “has”. That pair makes a useful challenge for a partner who picked the nearest noun.`
   },
   {
-    slug:"padhai-ka-time-table-kaise-banaye",
+    slug:"after-school-study-timetable",
     category:"Study skills",
     mark:"clock",
     action:"games",
-    link:"छोटा क्विज़ चुनें",
-    lang:"hi",
-    title:"पढ़ाई का टाइम टेबल कैसे बनाएं? स्कूल के बाद 90 मिनट का उदाहरण",
-    excerpt:"होमवर्क, रिवीजन और क्विज़ के लिए शाम का टाइम टेबल बनाइए। जिस दिन सिर्फ़ 30 मिनट मिलें, उसके लिए भी एक छोटा प्लान है।",
-    body:`शाम को छह बजे आपने कॉपी खोली। सात बजे तक रंगीन टाइम टेबल बन गया, लेकिन गणित का पहला सवाल अब भी खाली था। आज टाइम टेबल बनाने के लिए बस एक पर्ची लें। ऊपर लिखें कि पढ़ाई खत्म होने पर आप कौन से तीन काम किसी को दिखा पाएँगे।
+    link:"Choose a short quiz",
+    title:"How to make a study timetable for 90 minutes after school",
+    excerpt:"Fit homework, revision and a short quiz into one evening. Adapt the timetable for a busy 30-minute day and decide what to move when a test is near.",
+    body:`You sit down at six to do your homework. An hour later you have a colour-coded timetable and a blank maths notebook. Tonight, try writing the plan on a single slip of paper. Start with three things you want to be able to show someone when you finish.
 
-मान लें कि कल गणित की कॉपी जमा करनी है, शुक्रवार को विज्ञान का टेस्ट है और अंग्रेज़ी के पाँच शब्द भूल रहे हैं। आज के तीन काम हुए गणित के छह सवाल, विज्ञान का एक चित्र और पाँच शब्दों के अपने वाक्य।
+Imagine your maths notebook is due tomorrow, you have a science test on Friday and five English words keep slipping your mind. Your three results for tonight could be six completed sums, a labelled science diagram and one sentence for each new word.
 
-## शाम छह से साढ़े सात तक का एक नमूना
+## A sample timetable from 6 pm to 7.30 pm
 
-- 6:00 से 6:05 तक किताबें निकालें। अगले दिन जमा होने वाला काम सबसे ऊपर लिखें।
-- 6:05 से 6:35 तक गणित के छह सवाल करें। किसी सवाल में अटकें तो आखिरी सही कदम के पास निशान लगाकर आगे बढ़ें।
-- 6:35 से 6:40 तक पानी पिएँ और थोड़ा चलें।
-- 6:40 से 7:00 तक विज्ञान का चित्र याद से बनाएँ। फिर किताब से मिलाकर छूटे हुए नाम अलग रंग से भरें।
-- 7:00 से 7:15 तक पाँच अंग्रेज़ी शब्दों से पाँच वाक्य बनाएँ।
-- 7:15 से 7:25 तक गणित के निशान वाले सवाल पर लौटें। अगर वह हो गया था तो अपने लिए तीन छोटे सवाल बनाएँ।
-- 7:25 से 7:30 तक कॉपी बैग में रखें और कल का पहला काम लिखें।
+- 6.00 to 6.05. Set out the books you need. Put the work due tomorrow on top.
+- 6.05 to 6.35. Work through six maths problems. If you get stuck, mark the last step you trust and move on.
+- 6.35 to 6.40. Take a short break away from your desk.
+- 6.40 to 7.00. Draw the science diagram from memory. Check it against your book and add missing labels in a different colour.
+- 7.00 to 7.15. Write five sentences using the new words.
+- 7.15 to 7.25. Return to the marked maths problem. If everything is complete, try a three-question quiz.
+- 7.25 to 7.30. Pack the notebook and write down the first task for tomorrow.
 
-स्कूल या ट्यूशन देर से खत्म होती है तो शुरुआत का समय बदल लें। हर हिस्से की अवधि जोड़कर देखें कि आपने सच में उतना ही समय रखा है जितना आपके पास है।
+If your bus gets home late, move the whole schedule forward. Add up the minutes before you start. The example reserves 90 minutes including a break and packing time.
 
-## आज सिर्फ़ 30 मिनट मिले तो क्या करें?
+## What if you have only 30 minutes?
 
-पहले 20 मिनट में कल जमा होने वाला काम जितना हो सके पूरा करें। अगले सात मिनट में किसी एक पुराने सवाल को बिना देखे हल करें। आखिरी तीन मिनट में बाकी काम और उसके लिए अगला खाली समय लिख लें। अगर जरूरी होमवर्क अभी बाकी है तो ये 30 मिनट उसी को दें।
+Spend 20 minutes on the task with the nearest deadline. Use seven minutes to solve one old problem without looking at your notes. Use the last three minutes to name the unfinished work and pick the next time you can do it. If an urgent assignment still needs all 30 minutes, give it the full session.
 
-? बुधवार को टेस्ट कल है और कॉपी सोमवार को देनी है। पहला आधा घंटा किसे दें?
-टेस्ट के उस हिस्से को दें जिसमें पिछली बार गलती हुई थी। कॉपी के लिए अगला समय तय कर लें। काम की तारीख बदलने पर उसका क्रम बदलना ठीक है।
+? Your test is tomorrow but the notebook is now due on Monday. What gets the first half hour?
+Start with the test topic that cost you marks last time. Schedule the notebook for the next available session. Move the tasks when the deadlines change.
 
-## रविवार को एक सुधार चुनें
+## Make one adjustment on Sunday
 
-तीन दिन की पर्चियाँ मिलाएँ। अगर छह में से चार सवाल ही रोज़ हो पाए, अगली बार चार तय करें और दो अलग से रखें। अगर विज्ञान का चित्र अब बिना मदद बनता है तो उस समय में अगला मुश्किल विषय लें।`
+Compare three evening slips. If you finished four of six problems each time, plan for four and keep two as optional practice. If you can draw the science diagram with every label, give the next revision slot to a harder topic.`
   }
 ]

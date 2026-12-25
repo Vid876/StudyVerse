@@ -30,7 +30,7 @@ body{background:#fcfbf7}
 .journalGroup{margin-top:52px;scroll-margin-top:20px}
 .journalGroup h2{font:normal clamp(28px,2.7vw,39px)/1.3 var(--display);letter-spacing:-.03em;display:flex;align-items:center;margin-bottom:18px;gap:22px}
 .journalGroup h2:after{content:"";height:1px;flex:1;background:#e2ded4}
-.lessonGrid,.hindiList{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr))}
+.lessonGrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr))}
 .lesson{background:#fff;border:1px solid var(--line);padding:clamp(20px,2vw,28px);border-radius:20px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:var(--lift);text-decoration:none;color:inherit}
 .lessonLabel{display:flex;align-items:center;gap:10px;width:100%;color:#55574f}
 .lessonLabel small{margin-left:auto;font-weight:500;color:var(--muted)}
@@ -43,7 +43,7 @@ body{background:#fcfbf7}
 .lessonOpen{margin-top:auto;color:var(--main);font-size:15px;font-weight:650}
 .lesson:hover,.lesson:focus-visible{filter:none;border-color:#b69259;box-shadow:0 10px 24px #41311a0d}
 .lesson:hover .lessonOpen{text-decoration:underline}
-.hindiList a,.backBlog{display:block;font-size:17px;padding-block:12px}
+.backBlog{display:block;font-size:17px;padding-block:12px}
 .backBlog{margin-top:25px}
 .crumbs{margin:35px 0;color:#706858;font-size:14px;word-spacing:3px}
 .reading{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,27%);column-gap:clamp(34px,7vw,118px);max-width:1070px}
@@ -73,9 +73,6 @@ body{background:#fcfbf7}
 .readingSide a:hover{text-decoration:underline}
 .studyNext{padding:22px;background:#f4ebdb;border-radius:16px;margin-top:28px}
 .studyNext p{margin:9px 0 12px}
-.journal :is(h1,h2,h3):lang(hi){font-family:"Nirmala UI","Mangal",sans-serif;font-weight:700;letter-spacing:0;line-height:1.45}
-.reading h1:lang(hi){font-size:clamp(31px,4vw,52px)}
-.journal :is(p,a,summary):lang(hi){line-height:1.8}
 @media(max-width:800px){
  .reading{display:block}
  .readingSide{position:static;border:0;padding:0}
