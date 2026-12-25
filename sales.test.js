@@ -47,6 +47,32 @@ test('all four UPI passes agree on price and grant the full term from verificati
     await staff('refund',details)
   }
 })
+test('a grant during UPI review extends access without blocking or duplicating the receipt',async t=>{
+  const {alice,staff,db}=setup(t)
+  const {order}=await alice('order',{plan:'plus3m',consent:true})
+  const details={id:order.id,reference:'\t0011 2233 4455 ',amount:1100,confirmed:true}
+  await alice('reportPayment',details)
+  const before=await staff('grant',{actor:'alice',days:30})
+  const until=before.orders[0].existing_end
+  assert.ok(until>Date.now())
+  assert.equal(before.total.gross,0)
+  await staff('suspend',{actor:'alice',blocked:true})
+  await assert.rejects(staff('verifyOrder',details),/suspended/)
+  await staff('suspend',{actor:'alice',blocked:false})
+  const paid=await staff('verifyOrder',details)
+  const end=calendarEnd(until,3)
+  assert.deepEqual(paid.verifiedOrder,{id:order.id,amount:1100,expires:end})
+  assert.equal(paid.orders.length,0)
+  assert.equal(paid.total.gross,1100)
+  assert.equal(paid.sales.pass_net,1100)
+  assert.equal(paid.receipts.length,1)
+  assert.equal(paid.receipts[0].reference,'001122334455')
+  assert.equal(db.prepare('SELECT access_end FROM sv_access WHERE actor=?').get('alice').access_end,end)
+  await assert.rejects(staff('verifyOrder',details),/already handled/)
+  const result=await staff('refund',{reference:'001122334455'})
+  assert.equal(result.sales.pass_net,0)
+  assert.equal(db.prepare('SELECT access_end FROM sv_access WHERE actor=?').get('alice').access_end,until)
+})
 test('retired day passes cannot be purchased but existing orders keep their original terms',async t=>{
   const {alice,staff,db}=setup(t)
   for(const [plan,days,amount] of [['plus30',30,9900],['plus90',90,24900]]){

@@ -177,6 +177,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
   }
   async function manage(admin,b){
     const actor=admin.actor,now=Date.now()
+    let verifiedOrder
     const subject=emailOf(b.actor)
     if(['inspect','suspend','grant','payment'].includes(b.op)){
       const p=await one('SELECT * FROM sv_profiles WHERE actor=?',[subject])
@@ -204,7 +205,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       }
       await audit(actor,b.op,subject)
     }else if(['verifyOrder','returnOrder','declineOrder'].includes(b.op)){
-      await sales.manage(actor,b)
+      verifiedOrder=await sales.manage(actor,b)
     }else if(b.op==='refund'){
       const original=text(b.reference,3,80,'receipt ID')
       check(await one("UPDATE sv_orders SET state='refunded',refunded=? WHERE receipt=? AND state='paid' RETURNING id",[now,original]),'Receipt unavailable or already refunded.')
@@ -253,7 +254,7 @@ function school(db,{hosted=false,delivery,resetLocal}={}){
       const start=Date.parse(date)
       return {date,visits:visits.find(v=>v.day===date)?.hits||0,signups:trend.find(t=>+t.bucket===start/day)?.hits||0}
     })
-    return {total,series,today,students:students.slice(0,20).map(masked),more:students.length>20,page,
+    return {total,series,today,verifiedOrder,students:students.slice(0,20).map(masked),more:students.length>20,page,
       rules,receipts:orders.receipts,orders:orders.queue,sales:orders.totals,plans:orders.plans,posts,events,rooms:rooms.map(row=>{
         const r=JSON.parse(row.snapshot)
         return {id:row.code,members:r.members.map(m=>m.name),phase:r.desk.phase,topic:r.desk.topic,touched:row.touched}

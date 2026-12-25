@@ -17,3 +17,15 @@ function popup(title,html){
   modal.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2>${btn('close',icon('close'),'square','Close')}</div>${html}`
   if(!modal.open)modal.showModal()
 }
+// maxlength truncates pasted bank references before input fires. Keep every digit,
+// including leading zeroes, and let the pattern reject extra digits or text.
+document.addEventListener('input',({target})=>{
+  if(!target.matches('input[data-utr]'))return
+  const clean=target.value.replace(/\s/g,'')
+  if(clean!==target.value)target.value=clean
+  const error=!clean||/^\d{12}$/.test(clean)?'':
+    /^\d+$/.test(clean)?`Enter all 12 UTR digits. You entered ${clean.length}.`:
+    'Enter only the 12 digits of the UTR from the completed payment.'
+  target.setCustomValidity(error)
+  target.nextElementSibling.textContent=error
+})

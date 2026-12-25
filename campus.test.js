@@ -338,8 +338,11 @@ test('the local entry serves the complete demo and keeps the classic page and pr
     assert.match(page,/<title>[^<]*Step By Step Study/,file)
     assert.ok(page.includes(`rel="canonical" href="${publicSite}/${file}"`),file)
     assert.match(page,/rel="icon" href="\/campus\/StepByStepStudy-transparent\.png"/,file)
-    assert.match(page,/<footer id="siteFooter">/)
-    assert.match(page,/campus\/brand.js/)
+    if(file==='admin')assert.doesNotMatch(page,/<footer|campus\/brand.js/)
+    else{
+      assert.match(page,/<footer id="siteFooter">/)
+      assert.match(page,/campus\/brand.js/)
+    }
   }
   const brand=read('campus/brand.js')
   assert.match(brand,/href="\/blog"/)

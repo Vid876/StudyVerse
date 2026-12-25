@@ -30,7 +30,10 @@ function adminConsole(){
       ${card(plans?'Plan access':'Student directory',search+results+`<div class="row pager">${page?action('prev','Previous'):''}<small>Page ${page+1}</small>${data.more?action('next','Next'):''}</div>`)}`
   }
   function orderQueue(){
-    return card('UPI orders · '+data.sales.waiting+' awaiting verification',
+    const receipt=data.verifiedOrder
+    const success=receipt?`<section class="panel block" role="status"><h2>Payment verified · ${rupees(receipt.amount)}</h2>
+      <p>Order ${esc(receipt.id)} added to Revenue. Plus access ends ${date(receipt.expires)}.</p>${action('tab','View Revenue','4','primary')}</section>`:''
+    return success+card('UPI orders · '+data.sales.waiting+' awaiting verification',
       '<p>Match the UTR and amount in your own bank or UPI history before activation. Review requests are shown first, up to 50 at a time.</p>'+
       table(['Order','Student','Pass','Amount','UTR','Status','Action'],data.orders.map(o=>[
         esc(o.id)+'<br><small>'+date(o.created)+'</small>',esc(o.actor),passTerm(o,data.plans),rupees(o.amount),esc(o.submitted||'—'),
@@ -41,8 +44,9 @@ function adminConsole(){
   function reviewOrder(id){
     const order=data.orders.find(o=>o.id===id)
     popup('Verify UPI transfer',`<p><b>${esc(order.actor)} · ${passTerm(order,data.plans)} · ${rupees(order.amount)}</b><br>Order ${esc(id)}<br>Reported UTR ${esc(order.submitted)}</p>
+      ${order.existing_end>Date.now()?`<p>Current access ends ${date(order.existing_end)}. Verification adds the full paid term after that date.</p>`:''}
       <form id="verifyOrder" method="post" class="stack"><input type="hidden" name="orderId" value="${esc(id)}">
-      <label>UTR from the bank credit<input required name="reference" autocomplete="off" inputmode="numeric" maxlength="12" pattern="[0-9]{12}"></label>
+      <label>UTR from the bank credit<input required name="reference" autocomplete="off" inputmode="numeric" data-utr pattern="[0-9]{12}" placeholder="12 digits from your bank" aria-describedby="utrHint"><small id="utrHint" aria-live="polite"></small></label>
       <label>Amount received in rupees<input required name="amount" type="number" min="0.01" step=".01"></label>
       <label class="permission"><input type="checkbox" required name="confirmed">I verified the completed credit in my receiving account. This will record revenue and activate the pass.</label>
       <p id="verifyError" role="alert"></p><button class="primary">Record receipt &amp; activate</button></form>
@@ -108,7 +112,8 @@ function adminConsole(){
       data=result
       modal.close()
       draw()
-      if(op!=='dashboard')toast('Changes saved.')
+      if(result.verifiedOrder)toast('Payment verified and added to Revenue.')
+      else if(op!=='dashboard')toast('Changes saved.')
     }catch(e){
       if(closed)return
       if(modal.open&&$('verifyError'))$('verifyError').textContent=e.message

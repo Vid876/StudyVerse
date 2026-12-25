@@ -80,7 +80,7 @@ function priceCards(state){
   return `<div class="row wrap"><h1>Step By Step Study Plus</h1>${account?passButton('refresh',icon('calendar',16)+'Refresh status','soft'):''}</div>
     <p class="sub">One payment for the full period. No automatic renewals.</p>
     ${order?checkoutCard(order,state.payee,plans):''}
-    ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>Plus is active</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.</p></div>${btn('go:games','Play games','primary')}</div>`:
+    ${active?`<div class="plusBand"><div class="passSymbol">${icon('check')}</div><div><h3>${order?'Existing access':'Plus is active'}</h3><p>Access ends ${new Date(+until).toLocaleString('en-IN')}.${order?' Your new pass will extend this period once payment is verified.':''}</p></div>${btn('go:games','Play games','primary')}</div>`:
       `<section class="panel freePass"><div><h2>Free <span>₹0</span></h2>
         <p>Try any mix of solo games and study rooms. You'll need Plus for your fourth entry.</p></div>
         <div><strong>${trialLabel()}</strong><div class="trialMeter" aria-hidden="true">${[1,2,3].map(i=>'<i class="'+(i<=left?'left':'')+'"></i>').join('')}</div></div>
@@ -105,7 +105,7 @@ function checkoutCard(order,payee,plans){
         <div class="row wrap"><b>${esc(payee.address)}</b>${passButton('copy','Copy UPI ID','soft')}</div>
         <p>Scan with your UPI app or enter the ID manually. Check the name and amount before paying. If either differs, stop and contact us.</p>
         <a class="primary upiLink" href="${esc(order.upi)}">Open UPI app · ${amount} ↗</a></div></div>`}
-      <form id="reportPayment" method="post"><label>12-digit UPI reference (UTR)<input name="reference" required autocomplete="off" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" placeholder="From your completed payment"></label>
+      <form id="reportPayment" method="post"><label>12-digit UPI reference (UTR)<input name="reference" required autocomplete="off" inputmode="numeric" pattern="[0-9]{12}" data-utr placeholder="From your completed payment" aria-describedby="utrHint"><small id="utrHint" aria-live="polite"></small></label>
       <button class="primary">Submit for verification</button></form>
       <p>Enter the UTR only after paying. Never enter a PIN or OTP here.</p>
       ${correct?'':passButton('cancel','Cancel unpaid order','link')}`}</section>`

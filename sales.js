@@ -50,7 +50,7 @@ function createSales({db,one,audit,limit}){
       await audit(actor,'order_cancelled',b.id)
     }
     if(b.op==='reportPayment'){
-      const ref=String(b.reference||'').trim()
+      const ref=String(b.reference||'').replace(/\s/g,'')
       check(/^\d{12}$/.test(ref),'Use the 12-digit UPI reference (UTR) from the completed transfer.')
       await limit('report/'+actor,12,3600000)
       check(await one(`UPDATE sv_orders SET state='review',submitted=? WHERE id=? AND actor=? AND state IN ('pending','correct') RETURNING id`,
@@ -66,19 +66,38 @@ function createSales({db,one,audit,limit}){
   async function manage(actor,b){
     const now=Date.now()
     if(b.op==='verifyOrder'){
-      const order=await one("SELECT * FROM sv_orders WHERE id=? AND state='review'",[b.id])
-      check(order,'Order already handled. Refresh the queue.')
-      check(b.confirmed===true&&b.reference===order.submitted&&b.amount===+order.amount,'Match the reference and exact amount in your bank first.')
+      const order=await one(`SELECT o.*,p.blocked,a.access_end FROM sv_orders o
+        LEFT JOIN sv_profiles p ON p.actor=o.actor LEFT JOIN sv_access a ON a.actor=o.actor
+        WHERE o.id=? AND o.state='review'`,[b.id])
+      check(order,'Order already handled. Refresh Subscriptions and check Revenue before retrying.')
+      check(b.confirmed===true&&typeof b.reference==='string'&&/^\d{12}$/.test(order.submitted)&&
+        b.reference.replace(/\s/g,'')===order.submitted&&b.amount===+order.amount,'Match the reference and exact amount in your bank first.')
+      check(order.blocked!=null,'Student account missing. Check the order before proceeding.')
+      check(!+order.blocked,'This account is suspended. Review the student account first.')
+      // A grant can arrive after checkout. Preserve that time and add the full
+      // purchased term, while keeping the receipt timestamp at verification.
+      const start=Math.max(now,+order.access_end)
       // Orders created before the calendar passes retain their agreed day count.
       const plan=plans.find(p=>p.id===order.plan)
-      const expires=plan?calendarEnd(now,plan.months):now+order.days*day
-      const saved=await one(`UPDATE sv_orders SET state='paid',receipt=submitted,paid=?,expires=?,days=?
-        WHERE id=? AND state='review' AND submitted=? AND NOT EXISTS(SELECT 1 FROM sv_orders WHERE receipt=?)
-        AND EXISTS(SELECT 1 FROM sv_profiles WHERE actor=? AND blocked=0)
-        AND EXISTS(SELECT 1 FROM sv_access WHERE actor=? AND access_end<=?) RETURNING actor`,
-        [now,expires,(expires-now)/day,order.id,order.submitted,order.submitted,order.actor,order.actor,now])
-      check(saved,'Check for a duplicate payment reference, an active pass or a suspended account.')
+      const expires=plan?calendarEnd(start,plan.months):start+order.days*day
+      const duplicate='This UTR is a duplicate. Check the existing receipt in Revenue. Do not record it twice.'
+      let saved
+      try{
+        saved=await one(`UPDATE sv_orders SET state='paid',receipt=submitted,paid=?,expires=?,days=?
+          WHERE id=? AND state='review' AND submitted=? AND NOT EXISTS(SELECT 1 FROM sv_orders WHERE receipt=?)
+          AND EXISTS(SELECT 1 FROM sv_profiles WHERE actor=? AND blocked=0)
+          AND EXISTS(SELECT 1 FROM sv_access WHERE actor=? AND access_end=?) RETURNING actor`,
+          [now,expires,(expires-start)/day,order.id,order.submitted,order.submitted,order.actor,order.actor,order.access_end])
+      }catch(e){
+        if(e.code==='23505'||e.errcode===2067)check(false,duplicate)
+        throw e
+      }
+      if(!saved){
+        check(!await one('SELECT id FROM sv_orders WHERE receipt=?',[order.submitted]),duplicate)
+        check(false,'The order or account changed. Refresh Subscriptions before retrying.')
+      }
       await audit(actor,'payment_verified',order.id)
+      return {id:order.id,amount:+order.amount,expires}
     }
     if(b.op==='returnOrder'||b.op==='declineOrder'){
       const state=b.op==='returnOrder'?'correct':'declined'
@@ -100,7 +119,8 @@ function createSales({db,one,audit,limit}){
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus30' THEN 1 ELSE 0 END),0) AS monthly,
         COALESCE(SUM(CASE WHEN state='paid' AND plan='plus90' THEN 1 ELSE 0 END),0) AS quarterly
         FROM sv_orders WHERE days>0`,[Date.now()]),
-      db(`SELECT ${fields},submitted FROM sv_orders WHERE state IN ('review','pending','correct')
+      db(`SELECT ${fields},submitted,(SELECT access_end FROM sv_access a WHERE a.actor=sv_orders.actor) AS existing_end
+        FROM sv_orders WHERE state IN ('review','pending','correct')
         ORDER BY CASE WHEN state='review' THEN 0 ELSE 1 END,created ASC LIMIT 50`),
       db('SELECT * FROM sv_income ORDER BY created DESC LIMIT 50')
     ])
